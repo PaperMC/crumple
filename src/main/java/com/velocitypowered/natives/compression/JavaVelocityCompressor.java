@@ -17,8 +17,6 @@
 
 package com.velocitypowered.natives.compression;
 
-import static com.google.common.base.Preconditions.checkArgument;
-import static com.google.common.base.Preconditions.checkState;
 import static com.velocitypowered.natives.compression.CompressorUtils.ZLIB_BUFFER_SIZE;
 
 import com.velocitypowered.natives.util.BufferPreference;
@@ -50,8 +48,12 @@ public class JavaVelocityCompressor implements VelocityCompressor {
     ensureNotDisposed();
 
     // We (probably) can't nicely deal with >=1 buffer nicely, so let's scream loudly.
-    checkArgument(source.nioBufferCount() == 1, "source has multiple backing buffers");
-    checkArgument(destination.nioBufferCount() == 1, "destination has multiple backing buffers");
+    if (source.nioBufferCount() != 1) {
+      throw new IllegalArgumentException("source has multiple backing buffers");
+    }
+    if (destination.nioBufferCount() != 1) {
+      throw new IllegalArgumentException("destination has multiple backing buffers");
+    }
 
     final int origIdx = source.readerIndex();
     inflater.setInput(source.nioBuffer());
@@ -105,8 +107,12 @@ public class JavaVelocityCompressor implements VelocityCompressor {
     ensureNotDisposed();
 
     // We (probably) can't nicely deal with >=1 buffer nicely, so let's scream loudly.
-    checkArgument(source.nioBufferCount() == 1, "source has multiple backing buffers");
-    checkArgument(destination.nioBufferCount() == 1, "destination has multiple backing buffers");
+    if (source.nioBufferCount() != 1) {
+      throw new IllegalArgumentException("source has multiple backing buffers");
+    }
+    if (destination.nioBufferCount() != 1) {
+      throw new IllegalArgumentException("destination has multiple backing buffers");
+    }
 
     final int origIdx = source.readerIndex();
     deflater.setInput(source.nioBuffer());
@@ -135,7 +141,9 @@ public class JavaVelocityCompressor implements VelocityCompressor {
   }
 
   private void ensureNotDisposed() {
-    checkState(!disposed, "Object already disposed");
+    if (disposed) {
+      throw new IllegalStateException("Object already disposed");
+    }
   }
 
   @Override

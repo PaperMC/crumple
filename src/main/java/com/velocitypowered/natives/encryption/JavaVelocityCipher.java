@@ -17,7 +17,6 @@
 
 package com.velocitypowered.natives.encryption;
 
-import com.google.common.base.Preconditions;
 import com.velocitypowered.natives.util.BufferPreference;
 import io.netty.buffer.ByteBuf;
 import java.security.GeneralSecurityException;
@@ -61,7 +60,9 @@ public class JavaVelocityCipher implements VelocityCipher {
   @Override
   public void process(ByteBuf source) {
     ensureNotDisposed();
-    Preconditions.checkArgument(source.hasArray(), "No source array");
+    if (!source.hasArray()) {
+      throw new IllegalArgumentException("No source array");
+    }
 
     int inBytes = source.readableBytes();
     int baseOffset = source.arrayOffset() + source.readerIndex();
@@ -84,7 +85,9 @@ public class JavaVelocityCipher implements VelocityCipher {
   }
 
   private void ensureNotDisposed() {
-    Preconditions.checkState(!disposed, "Object already disposed");
+    if (disposed) {
+      throw new IllegalStateException("Object already disposed");
+    }
   }
 
   @Override

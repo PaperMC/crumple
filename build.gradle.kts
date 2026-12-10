@@ -9,7 +9,6 @@ java {
 }
 
 dependencies {
-    implementation(libs.guava)
     api(libs.netty.buffer)
     compileOnlyApi(libs.checker.qual)
 

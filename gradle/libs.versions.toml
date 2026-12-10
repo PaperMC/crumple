@@ -3,6 +3,5 @@ netty = "4.2.22.Final"
 
 [libraries]
 checker-qual = "org.checkerframework:checker-qual:4.4.0"
-guava = "com.google.guava:guava:33.8.0-jre"
 junit = "org.junit.jupiter:junit-jupiter:6.1.3"
 netty-buffer = { module = "io.netty:netty-buffer", version.ref = "netty" }

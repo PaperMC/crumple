@@ -17,7 +17,6 @@
 
 package com.velocitypowered.natives.compression;
 
-import com.google.common.base.Preconditions;
 import com.velocitypowered.natives.util.BufferPreference;
 import io.netty.buffer.ByteBuf;
 import java.util.zip.DataFormatException;
@@ -84,7 +83,9 @@ public class LibdeflateVelocityCompressor implements VelocityCompressor {
   }
 
   private void ensureNotDisposed() {
-    Preconditions.checkState(!disposed, "Object already disposed");
+    if (disposed) {
+      throw new IllegalStateException("Object already disposed");
+    }
   }
 
   @Override
