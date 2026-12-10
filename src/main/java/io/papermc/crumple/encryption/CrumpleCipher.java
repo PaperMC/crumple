@@ -22,14 +22,22 @@ import io.papermc.crumple.Native;
 import io.netty.buffer.ByteBuf;
 
 /**
- * Implements an AES-CFB8 cipher that either encrypts or decrypts connection data.
+ * An AES-CFB8 cipher that either encrypts or decrypts one direction of a connection, depending on
+ * how it was created by a {@link CrumpleCipherFactory}. The cipher is a stream: every call
+ * continues where the previous one left off.
+ *
+ * <p>Buffers passed to {@link #process(ByteBuf)} must match {@link #preferredBufferType()}; see
+ * {@link io.papermc.crumple.util.MoreByteBufUtils}. An instance is not thread-safe and must be
+ * {@link #close() closed} when done to free native memory.
  */
 public interface CrumpleCipher extends Disposable, Native {
 
   /**
-   * Encrypts the given {@link ByteBuf} in-place.
+   * Encrypts or decrypts the readable bytes of {@code source} in place. The reader and writer
+   * indexes are not changed.
    *
-   * @param source the buffer to encrypt
+   * @param source the buffer to process
+   * @throws IllegalStateException if this cipher is closed
    */
   void process(ByteBuf source);
 }

@@ -21,7 +21,8 @@ import java.security.GeneralSecurityException;
 import javax.crypto.SecretKey;
 
 /**
- * A factory interface for {@link CrumpleCipher}.
+ * Creates {@link CrumpleCipher}s. Obtain one with {@code Crumple.cipher().factory()}.
+ * Thread-safe.
  */
 public interface CrumpleCipherFactory {
 

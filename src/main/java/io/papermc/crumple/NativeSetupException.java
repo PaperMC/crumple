@@ -18,25 +18,54 @@
 package io.papermc.crumple;
 
 /**
- * Thrown when we cannot set up a variant of a native library.
+ * Thrown when a native library variant cannot be extracted or loaded. crumple catches it and falls
+ * back to the next variant; it shows up as a {@link CrumpleLoadFailure}.
  */
 public class NativeSetupException extends RuntimeException {
 
+  /**
+   * Creates an exception without a message.
+   */
   public NativeSetupException() {
   }
 
+  /**
+   * Creates an exception with a message.
+   *
+   * @param message the message
+   */
   public NativeSetupException(String message) {
     super(message);
   }
 
+  /**
+   * Creates an exception with a message and cause.
+   *
+   * @param message the message
+   * @param cause the cause
+   */
   public NativeSetupException(String message, Throwable cause) {
     super(message, cause);
   }
 
+  /**
+   * Creates an exception with a cause.
+   *
+   * @param cause the cause
+   */
   public NativeSetupException(Throwable cause) {
     super(cause);
   }
 
+  /**
+   * Creates an exception, see {@link RuntimeException#RuntimeException(String, Throwable, boolean,
+   * boolean)}.
+   *
+   * @param message the message
+   * @param cause the cause
+   * @param enableSuppression whether suppression is enabled
+   * @param writableStackTrace whether the stack trace is writable
+   */
   public NativeSetupException(String message, Throwable cause, boolean enableSuppression,
       boolean writableStackTrace) {
     super(message, cause, enableSuppression, writableStackTrace);

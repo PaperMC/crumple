@@ -19,16 +19,17 @@ package io.papermc.crumple.encryption;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.junit.jupiter.api.condition.OS.LINUX;
 
-import io.papermc.crumple.util.BufferPreference;
-import io.papermc.crumple.util.Natives;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
+import io.papermc.crumple.Crumple;
+import io.papermc.crumple.CrumpleTestSupport;
+import io.papermc.crumple.util.BufferPreference;
 import java.security.GeneralSecurityException;
 import java.util.Arrays;
 import java.util.HexFormat;
@@ -61,7 +62,7 @@ class CrumpleCipherTest {
 
   @BeforeAll
   static void setUp() {
-    Natives.cipher.getLoadedVariant();
+    CrumpleTestSupport.load();
     Random random = new Random(1);
     random.nextBytes(TEST_DATA);
     random.nextBytes(AES_KEY);
@@ -72,10 +73,11 @@ class CrumpleCipherTest {
    * The Java cipher, plus the native cipher if this host loaded one.
    */
   static Stream<Arguments> factories() {
+    CrumpleTestSupport.load();
     Stream.Builder<Arguments> builder = Stream.builder();
     builder.add(Arguments.of("Java", JavaCrumpleCipher.FACTORY));
-    if (Natives.cipher.get() != JavaCrumpleCipher.FACTORY) {
-      builder.add(Arguments.of(Natives.cipher.getLoadedVariant(), Natives.cipher.get()));
+    if (Crumple.cipher().isNative()) {
+      builder.add(Arguments.of(Crumple.cipher().name(), Crumple.cipher().factory()));
     }
     return builder.build();
   }
@@ -83,8 +85,9 @@ class CrumpleCipherTest {
   @Test
   @EnabledOnOs({LINUX})
   void nativeLoadedOnLinux() {
-    assertNotSame(JavaCrumpleCipher.FACTORY, Natives.cipher.get(),
-        "Loaded the Java cipher instead of a native one");
+    assertTrue(Crumple.cipher().isNative(),
+        () -> "Loaded the Java cipher instead of a native one; failures: "
+            + CrumpleTestSupport.failures());
   }
 
   @ParameterizedTest(name = "{0}")
@@ -198,7 +201,7 @@ class CrumpleCipherTest {
 
   @Test
   void nativeRejectsBadArrays() {
-    assumeTrue(Natives.cipher.get() != JavaCrumpleCipher.FACTORY, "No native cipher on this host");
+    assumeTrue(Crumple.cipher().isNative(), "No native cipher on this host");
 
     // These would crash the JVM rather than throw if the native code didn't check them itself.
     assertThrows(NullPointerException.class, () -> OpenSslCipherImpl.init(null, AES_IV, true));
@@ -211,7 +214,7 @@ class CrumpleCipherTest {
 
   @Test
   void nativeMatchesJava() throws GeneralSecurityException {
-    CrumpleCipherFactory nativeFactory = Natives.cipher.get();
+    CrumpleCipherFactory nativeFactory = Crumple.cipher().factory();
     assumeTrue(nativeFactory != JavaCrumpleCipher.FACTORY, "No native cipher on this host");
 
     SecretKey key = aesKey(AES_KEY);

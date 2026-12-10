@@ -13,6 +13,26 @@ system-provided CommonCrypto library is used instead.
 When no native library is available for the current platform, crumple falls back to the JDK's
 `java.util.zip` and `javax.crypto` implementations.
 
+## Usage
+
+```java
+// Exactly once, at startup, before anything else:
+CrumpleLoadResult result = Crumple.load(CrumpleOptions.defaults()
+    .withNativesEnabled(true)
+    .withTemporaryDirectory(null)); // null = the JVM's default temporary directory
+
+result.compress().name();      // e.g. "libdeflate (Linux x86_64)", for logging
+result.cipher().isNative();    // false when the Java fallback is in use
+result.failures();             // native variants that failed to load, and why
+
+// Anywhere afterwards:
+CrumpleCompressor compressor = Crumple.compress().factory().create(level);
+CrumpleCipher encryptor = Crumple.cipher().factory().forEncryption(key, iv);
+```
+
+crumple reads no system properties; applications decide whether natives are enabled and pass that in through
+`Crumple.load`.
+
 ## Supported Platforms
 
 Native libraries are provided for the following platforms:

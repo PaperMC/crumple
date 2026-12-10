@@ -23,12 +23,39 @@ import io.netty.buffer.ByteBuf;
 import java.util.zip.DataFormatException;
 
 /**
- * Provides an interface to inflate and deflate {@link ByteBuf}s using zlib or a compatible
- * implementation.
+ * Compresses and decompresses zlib streams, as used by the Minecraft protocol. Created by a
+ * {@link CrumpleCompressorFactory}.
+ *
+ * <p>Both buffers passed to a call must match {@link #preferredBufferType()}; see
+ * {@link io.papermc.crumple.util.MoreByteBufUtils}. An instance is not thread-safe, may be reused
+ * for any number of calls, and must be {@link #close() closed} when done to free native memory.
  */
 public interface CrumpleCompressor extends Disposable, Native {
+
+  /**
+   * Decompresses all readable bytes of {@code source}, which must be one complete zlib stream, and
+   * writes exactly {@code uncompressedSize} bytes to {@code destination}, growing it if needed and
+   * advancing its writer index. The reader index of {@code source} may or may not be advanced.
+   *
+   * @param source the compressed data
+   * @param destination the buffer to write the decompressed data to
+   * @param uncompressedSize the exact size of the decompressed data
+   * @throws DataFormatException if the data is malformed or its decompressed size is not exactly
+   *     {@code uncompressedSize}
+   * @throws IllegalStateException if this compressor is closed
+   */
   void inflate(ByteBuf source, ByteBuf destination, int uncompressedSize)
       throws DataFormatException;
 
+  /**
+   * Compresses all readable bytes of {@code source} into one complete zlib stream, written to
+   * {@code destination}, growing it if needed and advancing its writer index. The reader index of
+   * {@code source} may or may not be advanced.
+   *
+   * @param source the data to compress
+   * @param destination the buffer to write the compressed data to
+   * @throws DataFormatException if compression fails
+   * @throws IllegalStateException if this compressor is closed
+   */
   void deflate(ByteBuf source, ByteBuf destination) throws DataFormatException;
 }

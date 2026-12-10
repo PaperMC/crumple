@@ -28,6 +28,9 @@ import javax.crypto.SecretKey;
  */
 public class NativeCrumpleCipher implements CrumpleCipher {
 
+  /**
+   * Factory for the native cipher; only usable once its native library is loaded.
+   */
   public static final CrumpleCipherFactory FACTORY = new CrumpleCipherFactory() {
     @Override
     public CrumpleCipher forEncryption(SecretKey key, byte[] iv) throws GeneralSecurityException {

@@ -23,11 +23,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.condition.OS.LINUX;
 
-import io.papermc.crumple.util.BufferPreference;
-import io.papermc.crumple.util.Natives;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
+import io.papermc.crumple.Crumple;
+import io.papermc.crumple.CrumpleTestSupport;
+import io.papermc.crumple.util.BufferPreference;
 import java.io.IOException;
 import java.util.Random;
 import java.util.function.Supplier;
@@ -43,23 +44,23 @@ class CrumpleCompressorTest {
 
   @BeforeAll
   static void checkNatives() throws IOException {
-    Natives.compress.getLoadedVariant();
+    CrumpleTestSupport.load();
     new Random(1).nextBytes(TEST_DATA);
   }
 
   @Test
   @EnabledOnOs({LINUX})
   void sanityCheckNative() {
-    assertThrows(IllegalArgumentException.class, () -> Natives.compress.get().create(-42));
+    assertThrows(IllegalArgumentException.class, () -> Crumple.compress().factory().create(-42));
   }
 
   @Test
   @EnabledOnOs({LINUX})
   void nativeIntegrityCheck() throws DataFormatException {
-    CrumpleCompressor compressor = Natives.compress.get().create(Deflater.DEFAULT_COMPRESSION);
+    CrumpleCompressor compressor = Crumple.compress().factory().create(Deflater.DEFAULT_COMPRESSION);
     if (compressor.preferredBufferType() != BufferPreference.DIRECT_REQUIRED) {
       compressor.close();
-      fail("Loaded regular compressor");
+      fail("Loaded regular compressor; failures: " + CrumpleTestSupport.failures());
     }
     check(compressor, () -> Unpooled.directBuffer(TEST_DATA.length + 32));
   }
@@ -95,10 +96,10 @@ class CrumpleCompressorTest {
   @Test
   @EnabledOnOs({LINUX})
   void nativeRejectsUnderReportedUncompressedSize() throws DataFormatException {
-    CrumpleCompressor compressor = Natives.compress.get().create(Deflater.DEFAULT_COMPRESSION);
+    CrumpleCompressor compressor = Crumple.compress().factory().create(Deflater.DEFAULT_COMPRESSION);
     if (compressor.preferredBufferType() != BufferPreference.DIRECT_REQUIRED) {
       compressor.close();
-      fail("Loaded regular compressor");
+      fail("Loaded regular compressor; failures: " + CrumpleTestSupport.failures());
     }
     // libdeflate rejects with its own native-origin message ("uncompressed size is inaccurate"),
     // so we only assert the behavioural guarantee here, not the message text.

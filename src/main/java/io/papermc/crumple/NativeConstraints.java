@@ -15,7 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package io.papermc.crumple.util;
+package io.papermc.crumple;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -25,8 +25,7 @@ import java.util.function.BooleanSupplier;
 /**
  * Statically-computed constraints for native code.
  */
-public class NativeConstraints {
-  private static final boolean NATIVES_ENABLED = !Boolean.getBoolean("velocity.natives-disabled");
+final class NativeConstraints {
   private static final boolean IS_AMD64;
   private static final boolean IS_AARCH64;
   private static final boolean CAN_GET_MEMORYADDRESS;
@@ -69,7 +68,7 @@ public class NativeConstraints {
     }
   }
 
-  static final BooleanSupplier NATIVE_BASE = () -> NATIVES_ENABLED && CAN_GET_MEMORYADDRESS;
+  static final BooleanSupplier NATIVE_BASE = () -> CAN_GET_MEMORYADDRESS;
 
   static final BooleanSupplier LINUX_X86_64 = () -> NATIVE_BASE.getAsBoolean()
       && IS_LINUX && IS_AMD64 && !IS_MUSL_LIBC;

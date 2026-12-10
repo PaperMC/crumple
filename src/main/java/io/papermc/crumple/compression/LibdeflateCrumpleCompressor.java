@@ -26,6 +26,9 @@ import java.util.zip.DataFormatException;
  */
 public class LibdeflateCrumpleCompressor implements CrumpleCompressor {
 
+  /**
+   * Factory for the libdeflate compressor; only usable once its native library is loaded.
+   */
   public static final CrumpleCompressorFactory FACTORY = LibdeflateCrumpleCompressor::new;
 
   private final long inflateCtx;

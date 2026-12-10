@@ -18,9 +18,18 @@
 package io.papermc.crumple.compression;
 
 /**
- * Factory for {@link CrumpleCompressor}.
+ * Creates {@link CrumpleCompressor}s. Obtain one with
+ * {@code Crumple.compress().factory()}. Thread-safe.
  */
 public interface CrumpleCompressorFactory {
 
+  /**
+   * Creates a compressor.
+   *
+   * @param level the compression level: {@code -1} for the default, or {@code 1} (fastest) to
+   *     {@code 9} (smallest)
+   * @return a new compressor, to be closed by the caller
+   * @throws IllegalArgumentException if the level is not supported by this implementation
+   */
   CrumpleCompressor create(int level);
 }

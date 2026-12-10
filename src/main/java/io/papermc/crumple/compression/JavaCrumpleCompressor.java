@@ -31,6 +31,9 @@ import java.util.zip.Inflater;
  */
 public class JavaCrumpleCompressor implements CrumpleCompressor {
 
+  /**
+   * Factory for the pure Java compressor.
+   */
   public static final CrumpleCompressorFactory FACTORY = JavaCrumpleCompressor::new;
 
   private final Deflater deflater;

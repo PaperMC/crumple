@@ -31,6 +31,9 @@ import javax.crypto.spec.IvParameterSpec;
  */
 public class JavaCrumpleCipher implements CrumpleCipher {
 
+  /**
+   * Factory for the pure Java cipher.
+   */
   public static final CrumpleCipherFactory FACTORY = new CrumpleCipherFactory() {
     @Override
     public CrumpleCipher forEncryption(SecretKey key, byte[] iv) throws GeneralSecurityException {

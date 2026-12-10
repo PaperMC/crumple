@@ -23,5 +23,11 @@ import io.papermc.crumple.util.BufferPreference;
  * Generic interface for any crumple native.
  */
 public interface Native {
+
+  /**
+   * Returns which kind of Netty buffer this object needs or performs best with.
+   *
+   * @return the buffer preference
+   */
   BufferPreference preferredBufferType();
 }
