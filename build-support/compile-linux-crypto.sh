@@ -8,9 +8,9 @@ minor_version=$(echo "$openssl_version" | cut -d. -f2)
 
 # Determine the appropriate file name based on the version
 if [ "$major_version" -eq 1 ] && [ "$minor_version" -eq 1 ]; then
-    filename="velocity-cipher-ossl11x.so"
+    filename="crumple-cipher-ossl11x.so"
 elif [ "$major_version" -eq 3 ]; then
-    filename="velocity-cipher-ossl30x.so"
+    filename="crumple-cipher-ossl30x.so"
 else
     echo "Unsupported OpenSSL version: $openssl_version"
     exit 1

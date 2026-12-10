@@ -81,25 +81,25 @@ public class Natives {
   public static final NativeCodeLoader<CrumpleCompressorFactory> compress = new NativeCodeLoader<>(
       List.of(
           new NativeCodeLoader.Variant<>(NativeConstraints.LINUX_X86_64,
-              copyAndLoadNative("/linux_x86_64/velocity-compress.so"),
+              copyAndLoadNative("/linux_x86_64/crumple-compress.so"),
               "libdeflate (Linux x86_64)",
               LibdeflateCrumpleCompressor.FACTORY), // compiled with Ubuntu 20.04
           new NativeCodeLoader.Variant<>(NativeConstraints.LINUX_X86_64_MUSL,
-              copyAndLoadNative("/linux_x86_64/velocity-compress-musl.so"),
+              copyAndLoadNative("/linux_x86_64/crumple-compress-musl.so"),
               "libdeflate (Linux x86_64, musl)",
               LibdeflateCrumpleCompressor.FACTORY), // compiled with Alpine 3.18
 
           new NativeCodeLoader.Variant<>(NativeConstraints.LINUX_AARCH64,
-              copyAndLoadNative("/linux_aarch64/velocity-compress.so"),
+              copyAndLoadNative("/linux_aarch64/crumple-compress.so"),
               "libdeflate (Linux aarch64)",
               LibdeflateCrumpleCompressor.FACTORY), // compiled with Ubuntu 20.04
           new NativeCodeLoader.Variant<>(NativeConstraints.LINUX_AARCH64_MUSL,
-              copyAndLoadNative("/linux_aarch64/velocity-compress-musl.so"),
+              copyAndLoadNative("/linux_aarch64/crumple-compress-musl.so"),
               "libdeflate (Linux aarch64, musl)",
               LibdeflateCrumpleCompressor.FACTORY), // compiled with Alpine 3.18
 
           new NativeCodeLoader.Variant<>(NativeConstraints.MACOS_AARCH64,
-              copyAndLoadNative("/macos_arm64/velocity-compress.dylib"),
+              copyAndLoadNative("/macos_arm64/crumple-compress.dylib"),
               "libdeflate (macOS ARM64 / Apple Silicon)",
               LibdeflateCrumpleCompressor.FACTORY),
           new NativeCodeLoader.Variant<>(NativeCodeLoader.ALWAYS, () -> {
@@ -110,33 +110,33 @@ public class Natives {
   public static final NativeCodeLoader<CrumpleCipherFactory> cipher = new NativeCodeLoader<>(
       List.of(
           new NativeCodeLoader.Variant<>(NativeConstraints.LINUX_X86_64,
-              copyAndLoadNative("/linux_x86_64/velocity-cipher.so"), // Any local version
+              copyAndLoadNative("/linux_x86_64/crumple-cipher.so"), // Any local version
               "OpenSSL local (Linux x86_64)", NativeCrumpleCipher.FACTORY),
           new NativeCodeLoader.Variant<>(NativeConstraints.LINUX_X86_64,
-              copyAndLoadNative("/linux_x86_64/velocity-cipher-ossl30x.so"), // Ubuntu 22.04
+              copyAndLoadNative("/linux_x86_64/crumple-cipher-ossl30x.so"), // Ubuntu 22.04
               "OpenSSL 3.x.x (Linux x86_64)", NativeCrumpleCipher.FACTORY),
           new NativeCodeLoader.Variant<>(NativeConstraints.LINUX_X86_64,
-              copyAndLoadNative("/linux_x86_64/velocity-cipher-ossl11x.so"), // Ubuntu 20.04
+              copyAndLoadNative("/linux_x86_64/crumple-cipher-ossl11x.so"), // Ubuntu 20.04
               "OpenSSL 1.1.x (Linux x86_64)", NativeCrumpleCipher.FACTORY),
           new NativeCodeLoader.Variant<>(NativeConstraints.LINUX_X86_64_MUSL,
-              copyAndLoadNative("/linux_x86_64/velocity-cipher-ossl30x-musl.so"), // Alpine 3.18
+              copyAndLoadNative("/linux_x86_64/crumple-cipher-ossl30x-musl.so"), // Alpine 3.18
               "OpenSSL 3.x.x (Linux x86_64, musl)", NativeCrumpleCipher.FACTORY),
 
           new NativeCodeLoader.Variant<>(NativeConstraints.LINUX_AARCH64,
-              copyAndLoadNative("/linux_aarch64/velocity-cipher.so"),
+              copyAndLoadNative("/linux_aarch64/crumple-cipher.so"),
               "OpenSSL local (Linux aarch64)", NativeCrumpleCipher.FACTORY), // Any local version
           new NativeCodeLoader.Variant<>(NativeConstraints.LINUX_AARCH64,
-              copyAndLoadNative("/linux_aarch64/velocity-cipher-ossl30x.so"),
+              copyAndLoadNative("/linux_aarch64/crumple-cipher-ossl30x.so"),
               "OpenSSL 3.x.x (Linux aarch64)", NativeCrumpleCipher.FACTORY), // Ubuntu 22.04
           new NativeCodeLoader.Variant<>(NativeConstraints.LINUX_AARCH64,
-              copyAndLoadNative("/linux_aarch64/velocity-cipher-ossl11x.so"),
+              copyAndLoadNative("/linux_aarch64/crumple-cipher-ossl11x.so"),
               "OpenSSL 1.1.x (Linux aarch64)", NativeCrumpleCipher.FACTORY), // Ubuntu 20.04
           new NativeCodeLoader.Variant<>(NativeConstraints.LINUX_AARCH64_MUSL,
-              copyAndLoadNative("/linux_aarch64/velocity-cipher-ossl30x-musl.so"),
+              copyAndLoadNative("/linux_aarch64/crumple-cipher-ossl30x-musl.so"),
               "OpenSSL 3.x.x (Linux aarch64, musl)", NativeCrumpleCipher.FACTORY), // Alpine 3.18
 
           new NativeCodeLoader.Variant<>(NativeConstraints.MACOS_AARCH64,
-              copyAndLoadNative("/macos_arm64/velocity-cipher.dylib"),
+              copyAndLoadNative("/macos_arm64/crumple-cipher.dylib"),
               "native (macOS ARM64 / Apple Silicon)",
                NativeCrumpleCipher.FACTORY),
 
