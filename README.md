@@ -74,3 +74,9 @@ target system.
 ## License
 
 crumple is licensed under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
+
+crumple started out as the `velocity-native` module of [Velocity](https://github.com/PaperMC/Velocity), imported from
+[PaperMC/Velocity@e9292c9f](https://github.com/PaperMC/Velocity/tree/e9292c9f/native). Code from that import is
+copyright Velocity Contributors; its full history is in the
+[Velocity repository](https://github.com/PaperMC/Velocity/commits/e9292c9f/native). New files and changes made in
+crumple are copyright PaperMC Contributors.
