@@ -1,0 +1,23 @@
+### Built natives ###
+# Native libraries are built by CI on every supported platform, never committed.
+src/main/resources/**/*.so
+src/main/resources/**/*.dylib
+src/main/resources/**/*.dll
+
+### Native build dependencies (cloned by build-support scripts) ###
+/libdeflate/
+
+### Gradle ###
+.gradle/
+build/
+!gradle/wrapper/gradle-wrapper.jar
+
+### IDEs ###
+.idea/
+*.iml
+.vscode/
+.fleet/
+
+### OS ###
+.DS_Store
+Thumbs.db
