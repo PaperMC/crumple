@@ -1,64 +1,76 @@
 # crumple
 
-This repository contains native acceleration code for Velocity, along with traditional Java fallbacks.
+Native implementations of Minecraft protocol compression and encryption, with pure Java fallbacks.
+It is used by [Velocity](https://github.com/PaperMC/Velocity) and [Paper](https://github.com/PaperMC/Paper).
 
-Compression is based on the `libdeflate` library, which is wire-compatible with zlib but significantly faster.
+Compression is based on [libdeflate](https://github.com/ebiggers/libdeflate), which is wire-compatible with zlib
+but significantly faster.
 
-Encryption is based on OpenSSL for Linux, which is the most widely-used encryption library in the world.
-OpenSSL has had several different ABIs over the years, so we provide multiple versions of the native
-library. Currently we compile against OpenSSL 1.1.x and OpenSSL 3.x.x. For macOS, we use the built-in
-CommonCrypto library.
+Encryption is based on OpenSSL on Linux. OpenSSL has changed its ABI several times over the years, so a separate
+native library is built for each supported ABI: currently OpenSSL 1.1.x and OpenSSL 3.x. On macOS, the
+system-provided CommonCrypto library is used instead.
+
+When no native library is available for the current platform, crumple falls back to the JDK's
+`java.util.zip` and `javax.crypto` implementations.
 
 ## Supported Platforms
 
-`crumple` is built for the following platforms:
+Native libraries are provided for the following platforms:
 
 - Linux x86_64
 - Linux aarch64
-- macOS aarch64 ("Apple Silicon")
+- macOS aarch64 (Apple Silicon)
 
-For Linux platforms, we provide two versions of the native library: one built against OpenSSL 1.1.x and one built against OpenSSL 3.x.x.
-All native libraries are built on various versions of Ubuntu and Alpine:
+On Linux, the encryption library is provided in two variants, one for OpenSSL 1.1.x and one for OpenSSL 3.x.
+The Linux libraries are built in the following environments:
 
-- Ubuntu 20.04 for OpenSSL 1.1.x support and for compression
-- Ubuntu 22.04 for OpenSSL 3.x.x support
-- Alpine 3.18 for OpenSSL 3.x.x support and compression (musl libc users only)
+- Ubuntu 20.04: compression, and encryption against OpenSSL 1.1.x
+- Ubuntu 22.04: encryption against OpenSSL 3.x
+- Alpine 3.18: compression, and encryption against OpenSSL 3.x, for musl libc systems
 
 ## Building
 
-### On Linux
+The compile scripts expect `JAVA_HOME` to point to a JDK, which provides the JNI headers; the Linux build images
+already set it. The built libraries are placed in `src/main/resources/<os>_<arch>/`.
 
-To build the native libraries, you need to have Docker installed and have it set up to perform [multi-platform builds](https://docs.docker.com/build/building/multi-platform/). Then, run the following command:
+### Linux
+
+Building the Linux libraries requires Docker (or Podman) set up for
+[multi-platform builds](https://docs.docker.com/build/building/multi-platform/). To build all Linux libraries, run:
 
 ```bash
 ./build-support/build-all-linux-natives.sh
 ```
 
-This will build the native libraries for both OpenSSL 1.1.x and OpenSSL 3.x.x on both x86_64 and aarch64.
+This builds every Linux variant listed above, for both x86_64 and aarch64. Docker is used by default; set
+`CONTAINER_ENGINE=podman` to use Podman instead.
 
-### On macOS
+### macOS
 
-To build the native libraries on macOS, you need to have `cmake` installed. You can install it using Homebrew:
+Building on macOS requires `cmake`, which can be installed using Homebrew:
 
 ```bash
 brew install cmake
 ```
 
-Then, run the following command:
+Then run:
 
 ```bash
 ./build-support/compile-macos.sh
 ```
 
-This will build the native libraries for macOS aarch64. x86_64 has not been tested, but it should work.
+This builds the libraries for the host architecture. Only aarch64 is currently built and tested.
 
-### On any other operating system?
+### Other platforms
 
-If your OS of choice is a Unix of some sort, you can use the individual Linux build scripts as a base:
+On other Unix-like systems, the individual Linux build scripts can be used as a starting point:
 
 - `build-support/compile-linux-compress.sh`
 - `build-support/compile-linux-crypto.sh`
 
-You will need to have the necessary build tools installed (a C/C++ toolchain and `cmake`), and you will need to have OpenSSL installed. You will also need to adjust the script to your needs.
+These require a C toolchain, `cmake` and the OpenSSL development headers, and may need to be adapted to the
+target system.
 
-If your OS of choice is Windows, you're on your own. It should be possible, but we don't provide any support for it.
+## License
+
+crumple is licensed under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
