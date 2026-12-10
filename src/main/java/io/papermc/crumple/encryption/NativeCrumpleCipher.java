@@ -26,23 +26,23 @@ import javax.crypto.SecretKey;
 /**
  * Implements AES-CFB8 encryption/decryption using a native library.
  */
-public class NativeVelocityCipher implements VelocityCipher {
+public class NativeCrumpleCipher implements CrumpleCipher {
 
-  public static final VelocityCipherFactory FACTORY = new VelocityCipherFactory() {
+  public static final CrumpleCipherFactory FACTORY = new CrumpleCipherFactory() {
     @Override
-    public VelocityCipher forEncryption(SecretKey key, byte[] iv) throws GeneralSecurityException {
-      return new NativeVelocityCipher(true, key, iv);
+    public CrumpleCipher forEncryption(SecretKey key, byte[] iv) throws GeneralSecurityException {
+      return new NativeCrumpleCipher(true, key, iv);
     }
 
     @Override
-    public VelocityCipher forDecryption(SecretKey key, byte[] iv) throws GeneralSecurityException {
-      return new NativeVelocityCipher(false, key, iv);
+    public CrumpleCipher forDecryption(SecretKey key, byte[] iv) throws GeneralSecurityException {
+      return new NativeCrumpleCipher(false, key, iv);
     }
   };
   private final long ctx;
   private boolean disposed = false;
 
-  private NativeVelocityCipher(boolean encrypt, SecretKey key, byte[] iv)
+  private NativeCrumpleCipher(boolean encrypt, SecretKey key, byte[] iv)
       throws GeneralSecurityException {
     this.ctx = OpenSslCipherImpl.init(key.getEncoded(), Objects.requireNonNull(iv, "iv"), encrypt);
   }

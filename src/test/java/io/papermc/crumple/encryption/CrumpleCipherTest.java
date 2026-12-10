@@ -46,7 +46,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 /**
  * Tests the Java cipher and, when one is loaded on this host, the native cipher.
  */
-class VelocityCipherTest {
+class CrumpleCipherTest {
 
   private static final int ENCRYPT_DATA_SIZE = 1 << 14;
   private static final byte[] TEST_DATA = new byte[ENCRYPT_DATA_SIZE];
@@ -73,8 +73,8 @@ class VelocityCipherTest {
    */
   static Stream<Arguments> factories() {
     Stream.Builder<Arguments> builder = Stream.builder();
-    builder.add(Arguments.of("Java", JavaVelocityCipher.FACTORY));
-    if (Natives.cipher.get() != JavaVelocityCipher.FACTORY) {
+    builder.add(Arguments.of("Java", JavaCrumpleCipher.FACTORY));
+    if (Natives.cipher.get() != JavaCrumpleCipher.FACTORY) {
       builder.add(Arguments.of(Natives.cipher.getLoadedVariant(), Natives.cipher.get()));
     }
     return builder.build();
@@ -83,13 +83,13 @@ class VelocityCipherTest {
   @Test
   @EnabledOnOs({LINUX})
   void nativeLoadedOnLinux() {
-    assertNotSame(JavaVelocityCipher.FACTORY, Natives.cipher.get(),
+    assertNotSame(JavaCrumpleCipher.FACTORY, Natives.cipher.get(),
         "Loaded the Java cipher instead of a native one");
   }
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("factories")
-  void roundTripKeyAsIv(String name, VelocityCipherFactory factory)
+  void roundTripKeyAsIv(String name, CrumpleCipherFactory factory)
       throws GeneralSecurityException {
     SecretKey key = aesKey(AES_KEY);
     assertRoundTrip(factory.forEncryptionInsecure(key), factory.forDecryptionInsecure(key));
@@ -97,7 +97,7 @@ class VelocityCipherTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("factories")
-  void roundTripWithIv(String name, VelocityCipherFactory factory)
+  void roundTripWithIv(String name, CrumpleCipherFactory factory)
       throws GeneralSecurityException {
     SecretKey key = aesKey(AES_KEY);
     assertRoundTrip(factory.forEncryption(key, AES_IV), factory.forDecryption(key, AES_IV));
@@ -105,21 +105,21 @@ class VelocityCipherTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("factories")
-  void nistEncrypt(String name, VelocityCipherFactory factory) throws GeneralSecurityException {
+  void nistEncrypt(String name, CrumpleCipherFactory factory) throws GeneralSecurityException {
     assertArrayEquals(NIST_CIPHERTEXT,
         process(factory.forEncryption(aesKey(NIST_KEY), NIST_IV), NIST_PLAINTEXT));
   }
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("factories")
-  void nistDecrypt(String name, VelocityCipherFactory factory) throws GeneralSecurityException {
+  void nistDecrypt(String name, CrumpleCipherFactory factory) throws GeneralSecurityException {
     assertArrayEquals(NIST_PLAINTEXT,
         process(factory.forDecryption(aesKey(NIST_KEY), NIST_IV), NIST_CIPHERTEXT));
   }
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("factories")
-  void insecureUsesKeyAsIv(String name, VelocityCipherFactory factory)
+  void insecureUsesKeyAsIv(String name, CrumpleCipherFactory factory)
       throws GeneralSecurityException {
     SecretKey key = aesKey(AES_KEY);
     byte[] encrypted = process(factory.forEncryption(key, AES_KEY), TEST_DATA);
@@ -130,7 +130,7 @@ class VelocityCipherTest {
   @ParameterizedTest(name = "{0}")
   @MethodSource("factories")
   @SuppressWarnings("deprecation")
-  void deprecatedMatchesInsecure(String name, VelocityCipherFactory factory)
+  void deprecatedMatchesInsecure(String name, CrumpleCipherFactory factory)
       throws GeneralSecurityException {
     SecretKey key = aesKey(AES_KEY);
     byte[] encrypted = process(factory.forEncryptionInsecure(key), TEST_DATA);
@@ -140,7 +140,7 @@ class VelocityCipherTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("factories")
-  void ivChangesOutput(String name, VelocityCipherFactory factory)
+  void ivChangesOutput(String name, CrumpleCipherFactory factory)
       throws GeneralSecurityException {
     SecretKey key = aesKey(AES_KEY);
     byte[] withKeyAsIv = process(factory.forEncryptionInsecure(key), TEST_DATA);
@@ -150,12 +150,12 @@ class VelocityCipherTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("factories")
-  void keepsStateBetweenCalls(String name, VelocityCipherFactory factory)
+  void keepsStateBetweenCalls(String name, CrumpleCipherFactory factory)
       throws GeneralSecurityException {
     SecretKey key = aesKey(AES_KEY);
     byte[] oneShot = process(factory.forEncryption(key, AES_IV), TEST_DATA);
 
-    VelocityCipher cipher = factory.forEncryption(key, AES_IV);
+    CrumpleCipher cipher = factory.forEncryption(key, AES_IV);
     byte[] chunked = new byte[TEST_DATA.length];
     try {
       // uneven chunk sizes, so chunks don't line up with the AES block size
@@ -182,7 +182,7 @@ class VelocityCipherTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("factories")
-  void rejectsWrongIvLength(String name, VelocityCipherFactory factory) {
+  void rejectsWrongIvLength(String name, CrumpleCipherFactory factory) {
     SecretKey key = aesKey(AES_KEY);
     assertThrows(IllegalArgumentException.class, () -> factory.forEncryption(key, new byte[15]));
     assertThrows(IllegalArgumentException.class, () -> factory.forDecryption(key, new byte[17]));
@@ -190,7 +190,7 @@ class VelocityCipherTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("factories")
-  void rejectsNullIv(String name, VelocityCipherFactory factory) {
+  void rejectsNullIv(String name, CrumpleCipherFactory factory) {
     SecretKey key = aesKey(AES_KEY);
     assertThrows(NullPointerException.class, () -> factory.forEncryption(key, null));
     assertThrows(NullPointerException.class, () -> factory.forDecryption(key, null));
@@ -198,7 +198,7 @@ class VelocityCipherTest {
 
   @Test
   void nativeRejectsBadArrays() {
-    assumeTrue(Natives.cipher.get() != JavaVelocityCipher.FACTORY, "No native cipher on this host");
+    assumeTrue(Natives.cipher.get() != JavaCrumpleCipher.FACTORY, "No native cipher on this host");
 
     // These would crash the JVM rather than throw if the native code didn't check them itself.
     assertThrows(NullPointerException.class, () -> OpenSslCipherImpl.init(null, AES_IV, true));
@@ -211,25 +211,25 @@ class VelocityCipherTest {
 
   @Test
   void nativeMatchesJava() throws GeneralSecurityException {
-    VelocityCipherFactory nativeFactory = Natives.cipher.get();
-    assumeTrue(nativeFactory != JavaVelocityCipher.FACTORY, "No native cipher on this host");
+    CrumpleCipherFactory nativeFactory = Natives.cipher.get();
+    assumeTrue(nativeFactory != JavaCrumpleCipher.FACTORY, "No native cipher on this host");
 
     SecretKey key = aesKey(AES_KEY);
     assertArrayEquals(
-        process(JavaVelocityCipher.FACTORY.forEncryptionInsecure(key), TEST_DATA),
+        process(JavaCrumpleCipher.FACTORY.forEncryptionInsecure(key), TEST_DATA),
         process(nativeFactory.forEncryptionInsecure(key), TEST_DATA));
     assertArrayEquals(
-        process(JavaVelocityCipher.FACTORY.forEncryption(key, AES_IV), TEST_DATA),
+        process(JavaCrumpleCipher.FACTORY.forEncryption(key, AES_IV), TEST_DATA),
         process(nativeFactory.forEncryption(key, AES_IV), TEST_DATA));
 
     // and across implementations: Java encrypts, the native cipher decrypts and vice versa
     assertArrayEquals(TEST_DATA, process(nativeFactory.forDecryption(key, AES_IV),
-        process(JavaVelocityCipher.FACTORY.forEncryption(key, AES_IV), TEST_DATA)));
-    assertArrayEquals(TEST_DATA, process(JavaVelocityCipher.FACTORY.forDecryption(key, AES_IV),
+        process(JavaCrumpleCipher.FACTORY.forEncryption(key, AES_IV), TEST_DATA)));
+    assertArrayEquals(TEST_DATA, process(JavaCrumpleCipher.FACTORY.forDecryption(key, AES_IV),
         process(nativeFactory.forEncryption(key, AES_IV), TEST_DATA)));
   }
 
-  private static void assertRoundTrip(VelocityCipher encrypt, VelocityCipher decrypt) {
+  private static void assertRoundTrip(CrumpleCipher encrypt, CrumpleCipher decrypt) {
     try {
       byte[] encrypted = process(encrypt, TEST_DATA, false);
       assertFalse(Arrays.equals(TEST_DATA, encrypted));
@@ -241,11 +241,11 @@ class VelocityCipherTest {
   }
 
   // Runs the data through the cipher and closes it.
-  private static byte[] process(VelocityCipher cipher, byte[] data) {
+  private static byte[] process(CrumpleCipher cipher, byte[] data) {
     return process(cipher, data, true);
   }
 
-  private static byte[] process(VelocityCipher cipher, byte[] data, boolean close) {
+  private static byte[] process(CrumpleCipher cipher, byte[] data, boolean close) {
     ByteBuf buf = allocate(cipher, data.length);
     try {
       buf.writeBytes(data);
@@ -259,7 +259,7 @@ class VelocityCipherTest {
     }
   }
 
-  private static ByteBuf allocate(VelocityCipher cipher, int capacity) {
+  private static ByteBuf allocate(CrumpleCipher cipher, int capacity) {
     BufferPreference preference = cipher.preferredBufferType();
     return preference == BufferPreference.DIRECT_REQUIRED
         || preference == BufferPreference.DIRECT_PREFERRED

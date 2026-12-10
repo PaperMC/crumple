@@ -29,15 +29,15 @@ import java.util.zip.Inflater;
 /**
  * Implements deflate compression by wrapping {@link Deflater} and {@link Inflater}.
  */
-public class JavaVelocityCompressor implements VelocityCompressor {
+public class JavaCrumpleCompressor implements CrumpleCompressor {
 
-  public static final VelocityCompressorFactory FACTORY = JavaVelocityCompressor::new;
+  public static final CrumpleCompressorFactory FACTORY = JavaCrumpleCompressor::new;
 
   private final Deflater deflater;
   private final Inflater inflater;
   private boolean disposed = false;
 
-  private JavaVelocityCompressor(int level) {
+  private JavaCrumpleCompressor(int level) {
     this.deflater = new Deflater(level);
     this.inflater = new Inflater();
   }

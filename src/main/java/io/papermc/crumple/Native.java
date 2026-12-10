@@ -20,7 +20,7 @@ package io.papermc.crumple;
 import io.papermc.crumple.util.BufferPreference;
 
 /**
- * Generic interface for any Velocity native.
+ * Generic interface for any crumple native.
  */
 public interface Native {
   BufferPreference preferredBufferType();

@@ -21,9 +21,9 @@ import java.security.GeneralSecurityException;
 import javax.crypto.SecretKey;
 
 /**
- * A factory interface for {@link VelocityCipher}.
+ * A factory interface for {@link CrumpleCipher}.
  */
-public interface VelocityCipherFactory {
+public interface CrumpleCipherFactory {
 
   /**
    * The length of the AES-CFB8 initialization vector, in bytes.
@@ -38,7 +38,7 @@ public interface VelocityCipherFactory {
    * @return the cipher
    * @throws GeneralSecurityException if the cipher can't be initialized
    */
-  VelocityCipher forEncryption(SecretKey key, byte[] iv) throws GeneralSecurityException;
+  CrumpleCipher forEncryption(SecretKey key, byte[] iv) throws GeneralSecurityException;
 
   /**
    * Creates an encrypting cipher that insecurely uses the key as the IV.
@@ -52,7 +52,7 @@ public interface VelocityCipherFactory {
    *     {@link #forEncryptionInsecure(SecretKey)}, which behaves identically.
    */
   @Deprecated
-  default VelocityCipher forEncryption(SecretKey key) throws GeneralSecurityException {
+  default CrumpleCipher forEncryption(SecretKey key) throws GeneralSecurityException {
     return forEncryptionInsecure(key);
   }
 
@@ -64,7 +64,7 @@ public interface VelocityCipherFactory {
    * @return the cipher
    * @throws GeneralSecurityException if the cipher can't be initialized
    */
-  VelocityCipher forDecryption(SecretKey key, byte[] iv) throws GeneralSecurityException;
+  CrumpleCipher forDecryption(SecretKey key, byte[] iv) throws GeneralSecurityException;
 
   /**
    * Creates a decrypting cipher that insecurely uses the key as the IV.
@@ -78,7 +78,7 @@ public interface VelocityCipherFactory {
    *     {@link #forDecryptionInsecure(SecretKey)}, which behaves identically.
    */
   @Deprecated
-  default VelocityCipher forDecryption(SecretKey key) throws GeneralSecurityException {
+  default CrumpleCipher forDecryption(SecretKey key) throws GeneralSecurityException {
     return forDecryptionInsecure(key);
   }
 
@@ -95,7 +95,7 @@ public interface VelocityCipherFactory {
    * @return the cipher
    * @throws GeneralSecurityException if the cipher can't be initialized
    */
-  default VelocityCipher forEncryptionInsecure(SecretKey key) throws GeneralSecurityException {
+  default CrumpleCipher forEncryptionInsecure(SecretKey key) throws GeneralSecurityException {
     return forEncryption(key, key.getEncoded());
   }
 
@@ -112,7 +112,7 @@ public interface VelocityCipherFactory {
    * @return the cipher
    * @throws GeneralSecurityException if the cipher can't be initialized
    */
-  default VelocityCipher forDecryptionInsecure(SecretKey key) throws GeneralSecurityException {
+  default CrumpleCipher forDecryptionInsecure(SecretKey key) throws GeneralSecurityException {
     return forDecryption(key, key.getEncoded());
   }
 }

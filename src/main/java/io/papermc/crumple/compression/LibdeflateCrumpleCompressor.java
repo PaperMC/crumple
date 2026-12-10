@@ -24,15 +24,15 @@ import java.util.zip.DataFormatException;
 /**
  * Implements deflate compression using the {@code libdeflate} native C library.
  */
-public class LibdeflateVelocityCompressor implements VelocityCompressor {
+public class LibdeflateCrumpleCompressor implements CrumpleCompressor {
 
-  public static final VelocityCompressorFactory FACTORY = LibdeflateVelocityCompressor::new;
+  public static final CrumpleCompressorFactory FACTORY = LibdeflateCrumpleCompressor::new;
 
   private final long inflateCtx;
   private final long deflateCtx;
   private boolean disposed = false;
 
-  private LibdeflateVelocityCompressor(int level) {
+  private LibdeflateCrumpleCompressor(int level) {
     int correctedLevel = level == -1 ? 6 : level;
     if (correctedLevel > 12 || correctedLevel < 1) {
       throw new IllegalArgumentException("Invalid compression level " + level);

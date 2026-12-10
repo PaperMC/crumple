@@ -15,12 +15,21 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package io.papermc.crumple.compression;
+package io.papermc.crumple.encryption;
+
+import io.papermc.crumple.Disposable;
+import io.papermc.crumple.Native;
+import io.netty.buffer.ByteBuf;
 
 /**
- * Factory for {@link VelocityCompressor}.
+ * Implements an AES-CFB8 cipher that either encrypts or decrypts connection data.
  */
-public interface VelocityCompressorFactory {
+public interface CrumpleCipher extends Disposable, Native {
 
-  VelocityCompressor create(int level);
+  /**
+   * Encrypts the given {@link ByteBuf} in-place.
+   *
+   * @param source the buffer to encrypt
+   */
+  void process(ByteBuf source);
 }

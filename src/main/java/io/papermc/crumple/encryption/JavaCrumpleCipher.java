@@ -29,28 +29,28 @@ import javax.crypto.spec.IvParameterSpec;
 /**
  * Implements AES-CFB8 encryption/decryption using {@link Cipher}.
  */
-public class JavaVelocityCipher implements VelocityCipher {
+public class JavaCrumpleCipher implements CrumpleCipher {
 
-  public static final VelocityCipherFactory FACTORY = new VelocityCipherFactory() {
+  public static final CrumpleCipherFactory FACTORY = new CrumpleCipherFactory() {
     @Override
-    public VelocityCipher forEncryption(SecretKey key, byte[] iv) throws GeneralSecurityException {
-      return new JavaVelocityCipher(true, key, iv);
+    public CrumpleCipher forEncryption(SecretKey key, byte[] iv) throws GeneralSecurityException {
+      return new JavaCrumpleCipher(true, key, iv);
     }
 
     @Override
-    public VelocityCipher forDecryption(SecretKey key, byte[] iv) throws GeneralSecurityException {
-      return new JavaVelocityCipher(false, key, iv);
+    public CrumpleCipher forDecryption(SecretKey key, byte[] iv) throws GeneralSecurityException {
+      return new JavaCrumpleCipher(false, key, iv);
     }
   };
 
   private final Cipher cipher;
   private boolean disposed = false;
 
-  private JavaVelocityCipher(boolean encrypt, SecretKey key, byte[] iv)
+  private JavaCrumpleCipher(boolean encrypt, SecretKey key, byte[] iv)
       throws GeneralSecurityException {
     Objects.requireNonNull(iv, "iv");
-    if (iv.length != VelocityCipherFactory.IV_LENGTH) {
-      throw new IllegalArgumentException("IV not " + VelocityCipherFactory.IV_LENGTH + " bytes");
+    if (iv.length != CrumpleCipherFactory.IV_LENGTH) {
+      throw new IllegalArgumentException("IV not " + CrumpleCipherFactory.IV_LENGTH + " bytes");
     }
     this.cipher = Cipher.getInstance("AES/CFB8/NoPadding");
     this.cipher.init(encrypt ? Cipher.ENCRYPT_MODE : Cipher.DECRYPT_MODE, key,

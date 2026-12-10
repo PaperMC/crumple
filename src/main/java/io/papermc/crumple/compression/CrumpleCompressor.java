@@ -26,7 +26,7 @@ import java.util.zip.DataFormatException;
  * Provides an interface to inflate and deflate {@link ByteBuf}s using zlib or a compatible
  * implementation.
  */
-public interface VelocityCompressor extends Disposable, Native {
+public interface CrumpleCompressor extends Disposable, Native {
   void inflate(ByteBuf source, ByteBuf destination, int uncompressedSize)
       throws DataFormatException;
 

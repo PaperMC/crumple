@@ -37,7 +37,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledOnOs;
 
-class VelocityCompressorTest {
+class CrumpleCompressorTest {
 
   private static final byte[] TEST_DATA = new byte[1 << 14];
 
@@ -56,7 +56,7 @@ class VelocityCompressorTest {
   @Test
   @EnabledOnOs({LINUX})
   void nativeIntegrityCheck() throws DataFormatException {
-    VelocityCompressor compressor = Natives.compress.get().create(Deflater.DEFAULT_COMPRESSION);
+    CrumpleCompressor compressor = Natives.compress.get().create(Deflater.DEFAULT_COMPRESSION);
     if (compressor.preferredBufferType() != BufferPreference.DIRECT_REQUIRED) {
       compressor.close();
       fail("Loaded regular compressor");
@@ -66,14 +66,14 @@ class VelocityCompressorTest {
 
   @Test
   void javaIntegrityCheckDirect() throws DataFormatException {
-    VelocityCompressor compressor = JavaVelocityCompressor.FACTORY
+    CrumpleCompressor compressor = JavaCrumpleCompressor.FACTORY
         .create(Deflater.DEFAULT_COMPRESSION);
     check(compressor, () -> Unpooled.directBuffer(TEST_DATA.length + 32));
   }
 
   @Test
   void javaIntegrityCheckHeap() throws DataFormatException {
-    VelocityCompressor compressor = JavaVelocityCompressor.FACTORY
+    CrumpleCompressor compressor = JavaCrumpleCompressor.FACTORY
         .create(Deflater.DEFAULT_COMPRESSION);
     check(compressor, () -> Unpooled.buffer(TEST_DATA.length + 32));
   }
@@ -83,7 +83,7 @@ class VelocityCompressorTest {
 
   @Test
   void javaRejectsUnderReportedUncompressedSize() throws DataFormatException {
-    VelocityCompressor compressor = JavaVelocityCompressor.FACTORY
+    CrumpleCompressor compressor = JavaCrumpleCompressor.FACTORY
         .create(Deflater.DEFAULT_COMPRESSION);
     DataFormatException ex = assertRejectsDecompressionBomb(compressor);
     // The Java compressor's size guard names the claimed size in its message, so operators can
@@ -95,7 +95,7 @@ class VelocityCompressorTest {
   @Test
   @EnabledOnOs({LINUX})
   void nativeRejectsUnderReportedUncompressedSize() throws DataFormatException {
-    VelocityCompressor compressor = Natives.compress.get().create(Deflater.DEFAULT_COMPRESSION);
+    CrumpleCompressor compressor = Natives.compress.get().create(Deflater.DEFAULT_COMPRESSION);
     if (compressor.preferredBufferType() != BufferPreference.DIRECT_REQUIRED) {
       compressor.close();
       fail("Loaded regular compressor");
@@ -112,7 +112,7 @@ class VelocityCompressorTest {
    * under-reported size, not corrupt input) and that no output is written past the claimed size.
    * Closes the compressor before returning the exception thrown by the rejected inflate.
    */
-  private DataFormatException assertRejectsDecompressionBomb(VelocityCompressor compressor)
+  private DataFormatException assertRejectsDecompressionBomb(CrumpleCompressor compressor)
       throws DataFormatException {
     // Direct buffers so this works for the native compressor, which requires them.
     ByteBuf source = Unpooled.directBuffer(BOMB_ACTUAL_SIZE);
@@ -155,7 +155,7 @@ class VelocityCompressorTest {
     }
   }
 
-  private void check(VelocityCompressor compressor, Supplier<ByteBuf> bufSupplier)
+  private void check(CrumpleCompressor compressor, Supplier<ByteBuf> bufSupplier)
       throws DataFormatException {
     ByteBuf source = bufSupplier.get();
     ByteBuf dest = bufSupplier.get();
