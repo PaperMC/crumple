@@ -94,6 +94,13 @@ On other Unix-like systems, the individual Linux build scripts can be used as a 
 These require a C toolchain, `cmake` and the OpenSSL development headers, and may need to be adapted to the
 target system.
 
+### Verifying the packaged jar
+
+`./gradlew nativeTestBundle`, then `./build-support/verify-natives.sh <focal|jammy|alpine|macos>`, checks that the
+packaged jar loads the right native variant in each target environment (for the Ubuntu ones, `JAVA_HOME` must be a
+JDK built for an older glibc, such as Zulu). To fail the build when natives are missing, pass
+`-Pcrumple.requireNatives=all` (or one platform, such as `linux_x86_64`); publishing requires `=all`.
+
 ## License
 
 crumple is licensed under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).

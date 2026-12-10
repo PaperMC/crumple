@@ -109,6 +109,22 @@ tasks.jar {
     dependsOn(checkNatives)
 }
 
+// VerifyNatives: loads the packaged jar on a target platform and checks the expected natives load and work.
+val nativeTest by sourceSets.creating {
+    compileClasspath += sourceSets.main.get().output + configurations.compileClasspath.get()
+}
+
+val nativeTestJar by tasks.registering(Jar::class) {
+    archiveBaseName = "crumple-native-test"
+    from(nativeTest.output)
+}
+
+// The jar as published, its runtime dependencies and VerifyNatives, for build-support/verify-natives.sh.
+val nativeTestBundle by tasks.registering(Sync::class) {
+    from(tasks.jar, nativeTestJar, configurations.runtimeClasspath)
+    into(layout.buildDirectory.dir("native-test-bundle"))
+}
+
 publishing {
     repositories {
         maven {
