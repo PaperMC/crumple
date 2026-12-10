@@ -17,9 +17,8 @@
 
 package io.papermc.crumple.compression;
 
-import io.papermc.crumple.Disposable;
-import io.papermc.crumple.Native;
 import io.netty.buffer.ByteBuf;
+import io.papermc.crumple.CrumpleCodec;
 import java.util.zip.DataFormatException;
 
 /**
@@ -27,10 +26,10 @@ import java.util.zip.DataFormatException;
  * {@link CrumpleCompressorFactory}.
  *
  * <p>Both buffers passed to a call must match {@link #preferredBufferType()}; see
- * {@link io.papermc.crumple.util.MoreByteBufUtils}. An instance is not thread-safe, may be reused
+ * {@link io.papermc.crumple.CrumpleBuffers}. An instance is not thread-safe, may be reused
  * for any number of calls, and must be {@link #close() closed} when done to free native memory.
  */
-public interface CrumpleCompressor extends Disposable, Native {
+public interface CrumpleCompressor extends CrumpleCodec {
 
   /**
    * Decompresses all readable bytes of {@code source}, which must be one complete zlib stream, and

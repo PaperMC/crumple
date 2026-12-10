@@ -17,8 +17,8 @@
 
 package io.papermc.crumple.compression;
 
-import io.papermc.crumple.util.BufferPreference;
 import io.netty.buffer.ByteBuf;
+import io.papermc.crumple.BufferPreference;
 import java.util.zip.DataFormatException;
 
 /**

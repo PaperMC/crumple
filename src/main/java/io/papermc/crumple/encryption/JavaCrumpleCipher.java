@@ -17,8 +17,8 @@
 
 package io.papermc.crumple.encryption;
 
-import io.papermc.crumple.util.BufferPreference;
 import io.netty.buffer.ByteBuf;
+import io.papermc.crumple.BufferPreference;
 import java.security.GeneralSecurityException;
 import java.util.Objects;
 import javax.crypto.Cipher;

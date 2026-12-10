@@ -19,8 +19,8 @@ package io.papermc.crumple.compression;
 
 import static io.papermc.crumple.compression.CompressorUtils.ZLIB_BUFFER_SIZE;
 
-import io.papermc.crumple.util.BufferPreference;
 import io.netty.buffer.ByteBuf;
+import io.papermc.crumple.BufferPreference;
 import java.nio.ByteBuffer;
 import java.util.zip.DataFormatException;
 import java.util.zip.Deflater;

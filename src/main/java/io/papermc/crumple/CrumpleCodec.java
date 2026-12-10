@@ -1,5 +1,6 @@
 /*
- * Copyright (C) 2018-2021 Velocity Contributors
+ * Copyright (C) 2018-2023 Velocity Contributors
+ * Copyright (C) 2026 PaperMC Contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -17,19 +18,23 @@
 
 package io.papermc.crumple;
 
-import java.io.Closeable;
-
 /**
- * This marker interface indicates that this object should be explicitly disposed before the object
- * can no longer be used. Not disposing these objects will likely leak native resources and
- * eventually lead to resource exhaustion.
+ * Base interface of crumple's compressors and ciphers: objects that may hold native memory and
+ * have requirements on the Netty buffers they process.
  */
-public interface Disposable extends Closeable {
+public interface CrumpleCodec extends AutoCloseable {
 
   /**
-   * Disposes this object. After this call returns, any use of this object becomes invalid. Multiple
-   * calls to this function should be safe: there should be no side-effects once an object is
-   * disposed.
+   * Returns which kind of Netty buffer this codec needs or performs best with. Use
+   * {@link CrumpleBuffers} to get a matching buffer.
+   *
+   * @return the buffer preference
+   */
+  BufferPreference preferredBufferType();
+
+  /**
+   * Frees this codec's resources. Not closing a codec leaks native memory. After this call, the
+   * processing methods throw {@link IllegalStateException}. Calling it more than once has no effect.
    */
   @Override
   void close();

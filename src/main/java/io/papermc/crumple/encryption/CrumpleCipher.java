@@ -17,9 +17,8 @@
 
 package io.papermc.crumple.encryption;
 
-import io.papermc.crumple.Disposable;
-import io.papermc.crumple.Native;
 import io.netty.buffer.ByteBuf;
+import io.papermc.crumple.CrumpleCodec;
 
 /**
  * An AES-CFB8 cipher that either encrypts or decrypts one direction of a connection, depending on
@@ -27,10 +26,10 @@ import io.netty.buffer.ByteBuf;
  * continues where the previous one left off.
  *
  * <p>Buffers passed to {@link #process(ByteBuf)} must match {@link #preferredBufferType()}; see
- * {@link io.papermc.crumple.util.MoreByteBufUtils}. An instance is not thread-safe and must be
+ * {@link io.papermc.crumple.CrumpleBuffers}. An instance is not thread-safe and must be
  * {@link #close() closed} when done to free native memory.
  */
-public interface CrumpleCipher extends Disposable, Native {
+public interface CrumpleCipher extends CrumpleCodec {
 
   /**
    * Encrypts or decrypts the readable bytes of {@code source} in place. The reader and writer

@@ -15,10 +15,10 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package io.papermc.crumple.util;
+package io.papermc.crumple;
 
 /**
- * Emumerates Netty buffer preferences and requirements for use with Netty.
+ * The kind of Netty buffer a {@link CrumpleCodec} requires or performs best with.
  */
 public enum BufferPreference {
   /**
