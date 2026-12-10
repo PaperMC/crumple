@@ -1,10 +1,11 @@
 # Builds the natives on a native runner per platform, packages them into one jar, checks that jar in every
-# supported environment and publishes it:
-#   - push to main: io.papermc.crumple:crumple:<version from gradle.properties>, a -SNAPSHOT to paperSnapshots,
-#     anything else to paperReleases (a release version that is already published fails the build)
+# supported environment and publishes io.papermc.crumple:crumple:<version from gradle.properties>:
+#   - push to main with a -SNAPSHOT version: to paperSnapshots
+#   - published GitHub release with a release version: signed, to paperReleases (a release version that is already
+#     published fails the build)
 #   - pull requests: everything except publishing; PRs from forks build and verify Linux only.
-# To release: push a commit setting version=<x.y.z>, then a commit bumping it to the next -SNAPSHOT, as two separate
-# pushes (a push only runs for its newest commit), and tag the release commit v<x.y.z> by hand.
+# To release: push a commit setting version=<x.y.z> to main, publish a GitHub release with a new tag v<x.y.z> on that
+# commit, then push a commit bumping the version to the next -SNAPSHOT.
 name: Build
 
 on:
@@ -12,6 +13,8 @@ on:
     branches:
       - main
   pull_request:
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -53,7 +56,7 @@ jobs:
           release=false
           if [[ "$version" != *-SNAPSHOT ]]; then
             release=true
-            pom=https://artifactory.papermc.io/artifactory/releases/io/papermc/crumple/crumple/$version/crumple-$version.pom
+            pom=https://repo.papermc.io/repository/maven-releases/io/papermc/crumple/crumple/$version/crumple-$version.pom
             status=$(curl -s -o /dev/null -w '%{http_code}' "$pom")
             case "$status" in
               404) ;;
@@ -63,7 +66,13 @@ jobs:
           fi
 
           publish=false
-          if [ "$EVENT_NAME" = push ] && [ "$REF" = refs/heads/main ]; then
+          if [ "$EVENT_NAME" = release ]; then
+            if [ "$release" != true ]; then
+              echo "::error::A GitHub release needs a release version in gradle.properties, found '$version'"
+              exit 1
+            fi
+            publish=true
+          elif [ "$EVENT_NAME" = push ] && [ "$REF" = refs/heads/main ] && [ "$release" = false ]; then
             publish=true
           fi
 
@@ -312,8 +321,29 @@ jobs:
             exit 1
           fi
 
-      - uses: papermc/ci/publish-maven@main
-        with:
-          maven_username: ${{ secrets.ARTIFACTORY_USERNAME }}
-          maven_password: ${{ secrets.ARTIFACTORY_PASSWORD }}
-          maven_tasks: publish -Pversion=${{ needs.meta.outputs.version }} -Pcrumple.requireNatives=all
+      # indra skips a repository whose credentials are unset, which would make `publish` a silent no-op.
+      - name: "gradle / publish / snapshot"
+        if: needs.meta.outputs.release == 'false'
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          ORG_GRADLE_PROJECT_paperSnapshotsUsername: ${{ secrets.ARTIFACTORY_USERNAME }}
+          ORG_GRADLE_PROJECT_paperSnapshotsPassword: ${{ secrets.ARTIFACTORY_PASSWORD }}
+        run: |
+          : "${ORG_GRADLE_PROJECT_paperSnapshotsUsername:?ARTIFACTORY_USERNAME is not set}"
+          : "${ORG_GRADLE_PROJECT_paperSnapshotsPassword:?ARTIFACTORY_PASSWORD is not set}"
+          ./gradlew publish "-Pversion=$VERSION" -Pcrumple.requireNatives=all --stacktrace
+
+      - name: "gradle / publish / release"
+        if: needs.meta.outputs.release == 'true'
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          ORG_GRADLE_PROJECT_paperReleasesUsername: ${{ secrets.ARTIFACTORY_USERNAME }}
+          ORG_GRADLE_PROJECT_paperReleasesPassword: ${{ secrets.ARTIFACTORY_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingKey: ${{ secrets.PAPERMC_GPG_KEY }}
+          ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.PAPERMC_GPG_PASSWORD }}
+        run: |
+          : "${ORG_GRADLE_PROJECT_paperReleasesUsername:?ARTIFACTORY_USERNAME is not set}"
+          : "${ORG_GRADLE_PROJECT_paperReleasesPassword:?ARTIFACTORY_PASSWORD is not set}"
+          : "${ORG_GRADLE_PROJECT_signingKey:?PAPERMC_GPG_KEY is not set}"
+          : "${ORG_GRADLE_PROJECT_signingPassword:?PAPERMC_GPG_PASSWORD is not set}"
+          ./gradlew publish "-Pversion=$VERSION" -Pcrumple.requireNatives=all --stacktrace

@@ -1,11 +1,12 @@
 plugins {
     `java-library`
-    `maven-publish`
     checkstyle
+    alias(libs.plugins.indra.publishing)
     alias(libs.plugins.spotless)
 }
 
 group = "io.papermc.crumple"
+description = "Native implementations of Minecraft protocol compression and encryption, with pure Java fallbacks"
 
 java {
     toolchain {
@@ -125,36 +126,16 @@ val nativeTestBundle by tasks.registering(Sync::class) {
     into(layout.buildDirectory.dir("native-test-bundle"))
 }
 
-publishing {
-    repositories {
-        maven {
-            // papermc/ci's publish-maven action provides the credentials for exactly these two repository names.
-            val snapshot = version.toString().endsWith("-SNAPSHOT")
-            name = if (snapshot) "paperSnapshots" else "paperReleases"
-            url = uri("https://artifactory.papermc.io/artifactory/" + if (snapshot) "snapshots/" else "releases/")
-            credentials(PasswordCredentials::class)
-        }
-    }
-    publications {
-        create<MavenPublication>("maven") {
-            from(components["java"])
-            pom {
-                name = "crumple"
-                description = "Native implementations of Minecraft protocol compression and encryption, with pure Java fallbacks"
-                url = "https://github.com/PaperMC/crumple"
-                licenses {
-                    license {
-                        name = "GNU General Public License v3.0 or later"
-                        url = "https://www.gnu.org/licenses/gpl-3.0.html"
-                    }
-                }
-                scm {
-                    url = "https://github.com/PaperMC/crumple"
-                    connection = "scm:git:https://github.com/PaperMC/crumple.git"
-                    developerConnection = "scm:git:https://github.com/PaperMC/crumple.git"
-                }
-            }
-        }
+// A repository is only added when its <name>Username and <name>Password properties are set; releases are signed, and
+// publishing one requires a clean, tagged checkout.
+indra {
+    publishSnapshotsTo("paperSnapshots", "https://repo.papermc.io/repository/maven-snapshots/")
+    publishReleasesTo("paperReleases", "https://repo.papermc.io/repository/maven-releases/")
+    gpl3OrLaterLicense()
+    github("PaperMC", "crumple")
+    signWithKeyFromProperties("signingKey", "signingPassword")
+    configurePublications {
+        from(components["java"])
     }
 }
 
