@@ -1,0 +1,23 @@
+name: collect-natives
+description: Downloads every natives-<platform> artifact of this run into src/main/resources/<platform>/.
+
+runs:
+  using: composite
+  steps:
+    - name: "natives / download"
+      uses: namespace-actions/download-artifact@7cbad919e4b0e09f17e9d6311a444ff002992b5b # v2.0.1
+      with:
+        pattern: natives-*
+        path: ${{ runner.temp }}/natives
+
+    - name: "natives / place"
+      shell: bash
+      env:
+        NATIVES: ${{ runner.temp }}/natives
+      run: |
+        for dir in "$NATIVES"/natives-*/; do
+          platform=$(basename "$dir")
+          platform=${platform#natives-}
+          mkdir -p "src/main/resources/$platform"
+          cp -v "$dir"* "src/main/resources/$platform/"
+        done

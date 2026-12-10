@@ -101,6 +101,12 @@ packaged jar loads the right native variant in each target environment (for the 
 JDK built for an older glibc, such as Zulu). To fail the build when natives are missing, pass
 `-Pcrumple.requireNatives=all` (or one platform, such as `linux_x86_64`); publishing requires `=all`.
 
+## Continuous integration and publishing
+
+`.github/workflows/build.yml` builds each platform's natives on a [Namespace](https://namespace.so) runner of that
+platform, packages them into one jar and checks it with `verify-natives.sh` before publishing. Pushes to `main`
+publish the version in `gradle.properties`: `-SNAPSHOT` versions to the snapshots repository, others as a release.
+
 ## License
 
 crumple is licensed under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE).
