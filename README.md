@@ -65,7 +65,8 @@ Building the Linux libraries requires Docker (or Podman) set up for
 ```
 
 This builds every Linux variant listed above, for both x86_64 and aarch64. Docker is used by default; set
-`CONTAINER_ENGINE=podman` to use Podman instead.
+`CONTAINER_ENGINE=podman` to use Podman instead, or `ARCHS=x86_64` (space-separated) to build only those
+architectures.
 
 ### macOS
 
