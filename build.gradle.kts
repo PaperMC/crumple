@@ -1,5 +1,7 @@
 plugins {
     `java-library`
+    checkstyle
+    alias(libs.plugins.spotless)
 }
 
 java {
@@ -21,5 +23,18 @@ testing.suites.named<JvmTestSuite>("test") {
         testTask.configure {
             reports.junitXml.required = true
         }
+    }
+}
+
+checkstyle {
+    configFile = file("config/checkstyle/checkstyle.xml")
+    maxErrors = 0
+    maxWarnings = 0
+    toolVersion = libs.checkstyle.get().version.toString()
+}
+
+spotless {
+    java {
+        removeUnusedImports()
     }
 }
