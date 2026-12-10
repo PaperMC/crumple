@@ -95,7 +95,8 @@ class CrumpleCipherTest {
   void roundTripKeyAsIv(String name, CrumpleCipherFactory factory)
       throws GeneralSecurityException {
     SecretKey key = aesKey(AES_KEY);
-    assertRoundTrip(factory.forEncryptionInsecure(key), factory.forDecryptionInsecure(key));
+    assertRoundTrip(factory.forEncryption(key, key.getEncoded()),
+        factory.forDecryption(key, key.getEncoded()));
   }
 
   @ParameterizedTest(name = "{0}")
@@ -122,31 +123,10 @@ class CrumpleCipherTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("factories")
-  void insecureUsesKeyAsIv(String name, CrumpleCipherFactory factory)
-      throws GeneralSecurityException {
-    SecretKey key = aesKey(AES_KEY);
-    byte[] encrypted = process(factory.forEncryption(key, AES_KEY), TEST_DATA);
-    assertArrayEquals(encrypted, process(factory.forEncryptionInsecure(key), TEST_DATA));
-    assertArrayEquals(TEST_DATA, process(factory.forDecryptionInsecure(key), encrypted));
-  }
-
-  @ParameterizedTest(name = "{0}")
-  @MethodSource("factories")
-  @SuppressWarnings("deprecation")
-  void deprecatedMatchesInsecure(String name, CrumpleCipherFactory factory)
-      throws GeneralSecurityException {
-    SecretKey key = aesKey(AES_KEY);
-    byte[] encrypted = process(factory.forEncryptionInsecure(key), TEST_DATA);
-    assertArrayEquals(encrypted, process(factory.forEncryption(key), TEST_DATA));
-    assertArrayEquals(TEST_DATA, process(factory.forDecryption(key), encrypted));
-  }
-
-  @ParameterizedTest(name = "{0}")
-  @MethodSource("factories")
   void ivChangesOutput(String name, CrumpleCipherFactory factory)
       throws GeneralSecurityException {
     SecretKey key = aesKey(AES_KEY);
-    byte[] withKeyAsIv = process(factory.forEncryptionInsecure(key), TEST_DATA);
+    byte[] withKeyAsIv = process(factory.forEncryption(key, key.getEncoded()), TEST_DATA);
     byte[] withIv = process(factory.forEncryption(key, AES_IV), TEST_DATA);
     assertFalse(Arrays.equals(withKeyAsIv, withIv));
   }
@@ -219,8 +199,8 @@ class CrumpleCipherTest {
 
     SecretKey key = aesKey(AES_KEY);
     assertArrayEquals(
-        process(JavaCrumpleCipher.FACTORY.forEncryptionInsecure(key), TEST_DATA),
-        process(nativeFactory.forEncryptionInsecure(key), TEST_DATA));
+        process(JavaCrumpleCipher.FACTORY.forEncryption(key, key.getEncoded()), TEST_DATA),
+        process(nativeFactory.forEncryption(key, key.getEncoded()), TEST_DATA));
     assertArrayEquals(
         process(JavaCrumpleCipher.FACTORY.forEncryption(key, AES_IV), TEST_DATA),
         process(nativeFactory.forEncryption(key, AES_IV), TEST_DATA));
