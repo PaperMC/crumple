@@ -1,7 +1,8 @@
-# Use the official Eclipse Temurin 17.0.12_7-jdk-focal image as the base image.
-# We compile for Ubuntu Focal Fossa (20.04 LTS) as it is still supported until 2025, and the crypto
-# native is specific to a given OpenSSL version.
-FROM eclipse-temurin:17.0.12_7-jdk-focal
+# Use the official Eclipse Temurin 17.0.15_6-jdk-focal image as the base image.
+# This is the last Temurin image published for focal; the JDK only provides the JNI headers here.
+# We compile on Ubuntu Focal Fossa (20.04 LTS) for OpenSSL 1.1.x and its older glibc baseline, as the
+# crypto native is specific to a given OpenSSL version.
+FROM eclipse-temurin:17.0.15_6-jdk-focal
 
 # Install required dependencies
 RUN apt-get update && apt-get install -y \

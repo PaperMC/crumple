@@ -26,7 +26,7 @@ The Linux libraries are built in the following environments:
 
 - Ubuntu 20.04: compression, and encryption against OpenSSL 1.1.x
 - Ubuntu 22.04: encryption against OpenSSL 3.x
-- Alpine 3.18: compression, and encryption against OpenSSL 3.x, for musl libc systems
+- Alpine 3.24: compression, and encryption against OpenSSL 3.x, for musl libc systems
 
 ## Building
 
