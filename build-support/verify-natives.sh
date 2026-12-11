@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Checks that the packaged jar loads the right native libraries on one target environment, and that
+# they work. Run `./gradlew nativeTestBundle` first.
+#
+#   ./build-support/verify-natives.sh focal|jammy|alpine   (Linux; runs in a stock container image)
+#   ./build-support/verify-natives.sh macos                (macOS; runs on the host)
+#
+# The Ubuntu checks mount the host's JDK into the container, so JAVA_HOME must point to a glibc
+# JDK 25. Alpine installs its own (musl) JRE.
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.." || exit 1
+
+variant="${1:-}"
+bundle="build/native-test-bundle"
+main=io.papermc.crumple.verify.VerifyNatives
+arch=$(uname -m)
+
+if [ ! -d "$bundle" ]; then
+  echo "$bundle not found; run ./gradlew nativeTestBundle first." >&2
+  exit 1
+fi
+
+case "$variant" in
+  focal)
+    image=ubuntu:20.04 openssl=libssl1.1
+    compress="libdeflate (Linux $arch)" cipher="OpenSSL 1.1.x (Linux $arch)" ;;
+  jammy)
+    image=ubuntu:22.04 openssl=libssl3
+    compress="libdeflate (Linux $arch)" cipher="OpenSSL 3.x.x (Linux $arch)" ;;
+  alpine)
+    image=alpine:3.24
+    compress="libdeflate (Linux $arch, musl)" cipher="OpenSSL 3.x.x (Linux $arch, musl)" ;;
+  macos)
+    java --enable-native-access=ALL-UNNAMED -cp "$bundle/*" "$main" \
+      "libdeflate (macOS ARM64 / Apple Silicon)" "CommonCrypto (macOS ARM64 / Apple Silicon)"
+    exit ;;
+  *)
+    echo "usage: $0 focal|jammy|alpine|macos" >&2
+    exit 1 ;;
+esac
+
+CONTAINER_ENGINE="${CONTAINER_ENGINE:-docker}"
+run=("$CONTAINER_ENGINE" run --rm -v "$(pwd)/$bundle:/bundle:ro")
+
+# The single-quoted scripts below expand their variables inside the container.
+# shellcheck disable=SC2016
+if [ "$variant" = alpine ]; then
+  "${run[@]}" "$image" sh -c \
+    'apk add --no-cache -q openjdk25-jre-headless && exec java --enable-native-access=ALL-UNNAMED -cp "/bundle/*" "$@"' \
+    sh "$main" "$compress" "$cipher"
+else
+  if [ -z "${JAVA_HOME:-}" ] || [ ! -x "$JAVA_HOME/bin/java" ]; then
+    echo "JAVA_HOME must point to a JDK 25 for the $variant check." >&2
+    exit 1
+  fi
+  "${run[@]}" -v "$JAVA_HOME:/opt/java:ro" -e DEBIAN_FRONTEND=noninteractive "$image" sh -c \
+    'apt-get update -qq && apt-get install -y -qq --no-install-recommends "$0" > /dev/null \
+      && exec /opt/java/bin/java --enable-native-access=ALL-UNNAMED -cp "/bundle/*" "$@"' \
+    "$openssl" "$main" "$compress" "$cipher"
+fi

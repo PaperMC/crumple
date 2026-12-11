@@ -65,7 +65,8 @@ Building the Linux libraries requires Docker (or Podman) set up for
 ```
 
 This builds every Linux variant listed above, for both x86_64 and aarch64. Docker is used by default; set
-`CONTAINER_ENGINE=podman` to use Podman instead.
+`CONTAINER_ENGINE=podman` to use Podman instead, or `ARCHS=x86_64` (space-separated) to build only those
+architectures.
 
 ### macOS
 
@@ -92,6 +93,19 @@ On other Unix-like systems, the individual Linux build scripts can be used as a 
 
 These require a C toolchain, `cmake` and the OpenSSL development headers, and may need to be adapted to the
 target system.
+
+### Verifying the packaged jar
+
+`./gradlew nativeTestBundle`, then `./build-support/verify-natives.sh <focal|jammy|alpine|macos>`, checks that the
+packaged jar loads the right native variant in each target environment (for the Ubuntu ones, `JAVA_HOME` must be a
+JDK built for an older glibc, such as Zulu). To fail the build when natives are missing, pass
+`-Pcrumple.requireNatives=all` (or one platform, such as `linux_x86_64`); publishing requires `=all`.
+
+## Continuous integration and publishing
+
+`.github/workflows/build.yml` builds each platform's natives on a [Namespace](https://namespace.so) runner of that
+platform, packages them into one jar and checks it with `verify-natives.sh` before publishing. Pushes to `main`
+publish `-SNAPSHOT` versions and published GitHub releases publish signed releases.
 
 ## License
 
