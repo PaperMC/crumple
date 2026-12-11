@@ -33,6 +33,8 @@ CrumpleCipher encryptor = Crumple.cipher().factory().forEncryption(key, iv);
 crumple reads no system properties; applications decide whether natives are enabled and pass that in through
 `Crumple.load`.
 
+Migrating from Velocity's `velocity-native`? See [MIGRATING.md](MIGRATING.md).
+
 ## Supported Platforms
 
 Native libraries are provided for the following platforms:
