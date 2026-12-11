@@ -1,0 +1,319 @@
+# Builds the natives on a native runner per platform, packages them into one jar, checks that jar in every
+# supported environment and publishes io.papermc.crumple:crumple:<version from gradle.properties>:
+#   - push to main with a -SNAPSHOT version: to paperSnapshots
+#   - published GitHub release with a release version: signed, to paperReleases (a release version that is already
+#     published fails the build)
+# Pull requests and other branches are built by build.yml.
+# To release: push a commit setting version=<x.y.z> to main, publish a GitHub release with a new tag v<x.y.z> on that
+# commit, then push a commit bumping the version to the next -SNAPSHOT.
+name: Publish
+
+on:
+  push:
+    branches:
+      - main
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  meta:
+    name: "Version and scope"
+    # Namespace runners only exist for PaperMC's repository, not for forks.
+    if: github.repository == 'PaperMC/crumple'
+    runs-on: nscloud-ubuntu-24.04-amd64-2x4
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      release: ${{ steps.meta.outputs.release }}
+      publish: ${{ steps.meta.outputs.publish }}
+    steps:
+      - name: "git / checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "meta / resolve"
+        id: meta
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          version=$(sed -n 's/^version=//p' gradle.properties)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-SNAPSHOT)?$ ]]; then
+            echo "::error::gradle.properties must hold version=<x.y.z> or <x.y.z>-SNAPSHOT, found '$version'"
+            exit 1
+          fi
+
+          release=false
+          if [[ "$version" != *-SNAPSHOT ]]; then
+            release=true
+            pom=https://repo.papermc.io/repository/maven-releases/io/papermc/crumple/crumple/$version/crumple-$version.pom
+            status=$(curl -s -o /dev/null -w '%{http_code}' "$pom")
+            case "$status" in
+              404) ;;
+              200) echo "::error::crumple $version is already published; bump gradle.properties to the next version"; exit 1 ;;
+              *) echo "::error::Could not check whether crumple $version is already published (HTTP $status from $pom)"; exit 1 ;;
+            esac
+          fi
+
+          publish=false
+          if [ "$EVENT_NAME" = release ]; then
+            if [ "$release" != true ]; then
+              echo "::error::A GitHub release needs a release version in gradle.properties, found '$version'"
+              exit 1
+            fi
+            publish=true
+          elif [ "$EVENT_NAME" = push ] && [ "$REF" = refs/heads/main ] && [ "$release" = false ]; then
+            publish=true
+          fi
+
+          {
+            echo "version=$version"
+            echo "release=$release"
+            echo "publish=$publish"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  natives-linux:
+    name: "Natives (Linux ${{ matrix.arch }})"
+    needs: meta
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: nscloud-ubuntu-24.04-amd64-4x8
+          - arch: aarch64
+            runner: nscloud-ubuntu-24.04-arm64-4x8
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: "git / checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "natives / build"
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          # The build images run for the runner's own architecture; a mismatch would mean emulation.
+          if [ "$(uname -m)" != "$ARCH" ]; then
+            echo "::error::Runner is $(uname -m), expected $ARCH"
+            exit 1
+          fi
+          ARCHS=$ARCH ./build-support/build-all-linux-natives.sh
+
+      - name: "natives / upload"
+        uses: namespace-actions/upload-artifact@f6ccaacc655aec41b93af180d1d7eef21af862d2 # v1.0.3
+        with:
+          name: natives-linux_${{ matrix.arch }}
+          path: src/main/resources/linux_${{ matrix.arch }}/
+          if-no-files-found: error
+
+  natives-macos:
+    name: "Natives (macOS arm64)"
+    needs: meta
+    runs-on: nscloud-macos-tahoe-arm64-6x14
+    steps:
+      - name: "git / checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: papermc/ci/setup-gradle@main
+        with:
+          use_namespace_java_cache: "false"
+          use_namespace_gradle_cache: "false"
+
+      - name: "natives / build"
+        run: |
+          command -v cmake > /dev/null || brew install cmake
+          ./build-support/compile-macos.sh
+
+      # The tests load the host's natives, so this is where the macOS libraries get exercised before packaging.
+      - name: "gradle / test"
+        run: ./gradlew test -Pcrumple.requireNatives=macos_arm64 --stacktrace
+
+      - name: "natives / upload"
+        uses: namespace-actions/upload-artifact@f6ccaacc655aec41b93af180d1d7eef21af862d2 # v1.0.3
+        with:
+          name: natives-macos_arm64
+          path: src/main/resources/macos_arm64/
+          if-no-files-found: error
+
+  assemble:
+    name: "Assemble jar"
+    needs: [meta, natives-linux, natives-macos]
+    runs-on: nscloud-ubuntu-24.04-amd64-4x8
+    steps:
+      - name: "git / checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: papermc/ci/setup-gradle@main
+        with:
+          use_namespace_java_cache: "false"
+          use_namespace_gradle_cache: "false"
+
+      - uses: ./.github/actions/collect-natives
+
+      - name: "gradle / build"
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: ./gradlew build nativeTestBundle "-Pversion=$VERSION" -Pcrumple.requireNatives=all --stacktrace
+
+      - name: "bundle / upload"
+        uses: namespace-actions/upload-artifact@f6ccaacc655aec41b93af180d1d7eef21af862d2 # v1.0.3
+        with:
+          name: native-test-bundle
+          path: build/native-test-bundle/
+          if-no-files-found: error
+
+      - name: "maven / repository"
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          REPO: ${{ runner.temp }}/maven
+        run: ./gradlew publishToMavenLocal "-Dmaven.repo.local=$REPO" "-Pversion=$VERSION" -Pcrumple.requireNatives=all --stacktrace
+
+      - name: "maven / upload"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crumple-${{ needs.meta.outputs.version }}
+          path: ${{ runner.temp }}/maven/
+          if-no-files-found: error
+          retention-days: 7
+
+  verify-linux:
+    name: "Verify (${{ matrix.variant }} ${{ matrix.platform.arch }})"
+    needs: assemble
+    strategy:
+      fail-fast: false
+      matrix:
+        platform:
+          - arch: x86_64
+            runner: nscloud-ubuntu-24.04-amd64-2x4
+          - arch: aarch64
+            runner: nscloud-ubuntu-24.04-arm64-2x4
+        variant: [focal, jammy, alpine]
+    runs-on: ${{ matrix.platform.runner }}
+    steps:
+      - name: "git / checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # A glibc JDK to mount into the Ubuntu containers (Alpine installs its own musl JRE).
+      - name: "java / setup"
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: zulu
+          java-version: 25
+
+      - name: "bundle / download"
+        uses: namespace-actions/download-artifact@7cbad919e4b0e09f17e9d6311a444ff002992b5b # v2.0.1
+        with:
+          name: native-test-bundle
+          path: build/native-test-bundle
+
+      - name: "natives / verify"
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: ./build-support/verify-natives.sh "$VARIANT"
+
+  verify-macos:
+    name: "Verify (macOS arm64)"
+    needs: assemble
+    runs-on: nscloud-macos-tahoe-arm64-6x14
+    steps:
+      - name: "git / checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "java / setup"
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: zulu
+          java-version: 25
+
+      - name: "bundle / download"
+        uses: namespace-actions/download-artifact@7cbad919e4b0e09f17e9d6311a444ff002992b5b # v2.0.1
+        with:
+          name: native-test-bundle
+          path: build/native-test-bundle
+
+      - name: "natives / verify"
+        run: ./build-support/verify-natives.sh macos
+
+  publish:
+    name: "Publish"
+    needs: [meta, verify-linux, verify-macos]
+    if: needs.meta.outputs.publish == 'true'
+    runs-on: nscloud-ubuntu-24.04-amd64-4x8
+    # Admins can put required reviewers on maven-releases without slowing down snapshots.
+    environment: ${{ needs.meta.outputs.release == 'true' && 'maven-releases' || 'maven-snapshots' }}
+    concurrency:
+      group: ${{ github.workflow }}-publish
+      cancel-in-progress: false
+    steps:
+      - name: "git / checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: papermc/ci/setup-gradle@main
+        with:
+          use_namespace_java_cache: "false"
+          use_namespace_gradle_cache: "false"
+
+      - uses: ./.github/actions/collect-natives
+
+      - name: "bundle / download"
+        uses: namespace-actions/download-artifact@7cbad919e4b0e09f17e9d6311a444ff002992b5b # v2.0.1
+        with:
+          name: native-test-bundle
+          path: ${{ runner.temp }}/verified
+
+      # Gradle rebuilds the jar for publishing; it has to be byte-identical to the one the verify jobs ran.
+      - name: "gradle / jar / compare with verified"
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          VERIFIED: ${{ runner.temp }}/verified
+        run: |
+          ./gradlew jar "-Pversion=$VERSION" -Pcrumple.requireNatives=all --stacktrace
+          if ! cmp "build/libs/crumple-$VERSION.jar" "$VERIFIED/crumple-$VERSION.jar"; then
+            echo "::error::The rebuilt jar differs from the verified one; not publishing"
+            exit 1
+          fi
+
+      # indra skips a repository whose credentials are unset, which would make `publish` a silent no-op.
+      - name: "gradle / publish / snapshot"
+        if: needs.meta.outputs.release == 'false'
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          ORG_GRADLE_PROJECT_paperSnapshotsUsername: ${{ secrets.ARTIFACTORY_USERNAME }}
+          ORG_GRADLE_PROJECT_paperSnapshotsPassword: ${{ secrets.ARTIFACTORY_PASSWORD }}
+        run: |
+          : "${ORG_GRADLE_PROJECT_paperSnapshotsUsername:?ARTIFACTORY_USERNAME is not set}"
+          : "${ORG_GRADLE_PROJECT_paperSnapshotsPassword:?ARTIFACTORY_PASSWORD is not set}"
+          ./gradlew publish "-Pversion=$VERSION" -Pcrumple.requireNatives=all --stacktrace
+
+      - name: "gradle / publish / release"
+        if: needs.meta.outputs.release == 'true'
+        env:
+          VERSION: ${{ needs.meta.outputs.version }}
+          ORG_GRADLE_PROJECT_paperReleasesUsername: ${{ secrets.ARTIFACTORY_USERNAME }}
+          ORG_GRADLE_PROJECT_paperReleasesPassword: ${{ secrets.ARTIFACTORY_PASSWORD }}
+          ORG_GRADLE_PROJECT_signingKey: ${{ secrets.PAPERMC_GPG_KEY }}
+          ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.PAPERMC_GPG_PASSWORD }}
+        run: |
+          : "${ORG_GRADLE_PROJECT_paperReleasesUsername:?ARTIFACTORY_USERNAME is not set}"
+          : "${ORG_GRADLE_PROJECT_paperReleasesPassword:?ARTIFACTORY_PASSWORD is not set}"
+          : "${ORG_GRADLE_PROJECT_signingKey:?PAPERMC_GPG_KEY is not set}"
+          : "${ORG_GRADLE_PROJECT_signingPassword:?PAPERMC_GPG_PASSWORD is not set}"
+          ./gradlew publish "-Pversion=$VERSION" -Pcrumple.requireNatives=all --stacktrace
