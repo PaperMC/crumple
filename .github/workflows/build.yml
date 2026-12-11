@@ -1,5 +1,6 @@
-# Builds and tests the Linux natives for pull requests and branches other than main, on GitHub-hosted runners, and
-# checks the packaged jar in each Linux target environment. publish.yml builds main and releases.
+# Builds and tests the Linux and Windows natives for pull requests and branches other than main, on GitHub-hosted
+# runners, and checks the packaged jar in each Linux target environment and on Windows. publish.yml builds main and
+# releases.
 name: Build
 
 on:
@@ -62,3 +63,35 @@ jobs:
 
       - name: "natives / verify / alpine"
         run: ./build-support/verify-natives.sh alpine
+
+  build-windows:
+    name: "Build (Windows x86_64)"
+    # Only run on PRs if the source branch is on someone else's repo
+    if: ${{ github.event_name != 'pull_request' || github.repository != github.event.pull_request.head.repo.full_name }}
+    runs-on: windows-2022
+    steps:
+      - name: "git / checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "java / setup"
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: zulu
+          java-version: 25
+
+      - name: "gradle / setup"
+        uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+
+      - name: "natives / build"
+        shell: pwsh
+        run: ./build-support/compile-windows.ps1
+
+      - name: "gradle / build"
+        shell: bash
+        run: ./gradlew build nativeTestBundle -Pcrumple.requireNatives=windows_x86_64 --stacktrace
+
+      - name: "natives / verify"
+        shell: bash
+        run: ./build-support/verify-natives.sh windows
