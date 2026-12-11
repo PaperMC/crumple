@@ -149,6 +149,11 @@ public final class Crumple {
             "libdeflate (macOS ARM64 / Apple Silicon)",
             LibdeflateCrumpleCompressor.FACTORY),
 
+        Variant.ofNative(when(options, NativeConstraints.WINDOWS_X86_64),
+            copyAndLoadNative("/windows_x86_64/crumple-compress.dll", tmpDir),
+            "libdeflate (Windows x86_64)",
+            LibdeflateCrumpleCompressor.FACTORY),
+
         Variant.ofJava(JavaCrumpleCompressor.FACTORY)
     );
   }
@@ -179,6 +184,10 @@ public final class Crumple {
         Variant.ofNative(when(options, NativeConstraints.MACOS_AARCH64),
             copyAndLoadNative("/macos_arm64/crumple-cipher.dylib", tmpDir),
             "CommonCrypto (macOS ARM64 / Apple Silicon)", NativeCrumpleCipher.FACTORY),
+
+        Variant.ofNative(when(options, NativeConstraints.WINDOWS_X86_64),
+            copyAndLoadNative("/windows_x86_64/crumple-cipher.dll", tmpDir),
+            "CNG (Windows x86_64)", NativeCrumpleCipher.FACTORY),
 
         Variant.ofJava(JavaCrumpleCipher.FACTORY)
     );
