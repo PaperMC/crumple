@@ -23,18 +23,28 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.UnpooledByteBufAllocator;
 import io.papermc.crumple.CrumpleImplementation.Variant;
 import io.papermc.crumple.CrumpleLoadFailure.Feature;
+import io.papermc.crumple.compression.CrumpleCompressor;
+import io.papermc.crumple.compression.CrumpleCompressorFactory;
 import io.papermc.crumple.compression.JavaCrumpleCompressor;
+import io.papermc.crumple.encryption.CrumpleCipher;
+import io.papermc.crumple.encryption.CrumpleCipherFactory;
 import io.papermc.crumple.encryption.JavaCrumpleCipher;
 import java.util.ArrayList;
 import java.util.List;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
 
 class CrumpleTest {
 
   private static final CrumpleOptions JAVA_ONLY =
       CrumpleOptions.defaults().withNativesEnabled(false);
+  private static final BufferPreferring NATIVE_FACTORY = () -> BufferPreference.DIRECT_REQUIRED;
+  private static final BufferPreferring JAVA_FACTORY = () -> BufferPreference.HEAP_REQUIRED;
 
   @Test
   void disabledNativesUseJava() {
@@ -77,19 +87,19 @@ class CrumpleTest {
   void failedVariantsAreReported() {
     NativeSetupException boom = new NativeSetupException("boom");
     List<CrumpleLoadFailure> failures = new ArrayList<>();
-    CrumpleImplementation<String> impl = CrumpleImplementation.select(Feature.COMPRESSION,
+    CrumpleImplementation<BufferPreferring> impl = CrumpleImplementation.select(Feature.COMPRESSION,
         List.of(
             Variant.ofNative(() -> true, () -> {
               throw boom;
-            }, "broken", "native"),
+            }, "broken", NATIVE_FACTORY),
             Variant.ofNative(() -> false, () -> {
-            }, "other platform", "unused"),
-            Variant.ofJava("java")
+            }, "other platform", NATIVE_FACTORY),
+            Variant.ofJava(JAVA_FACTORY)
         ), failures);
 
     assertEquals("Java", impl.name());
     assertFalse(impl.isNative());
-    assertEquals("java", impl.factory());
+    assertSame(JAVA_FACTORY, impl.factory());
     assertEquals(1, failures.size(), () -> "unexpected " + failures);
     assertEquals(Feature.COMPRESSION, failures.get(0).feature());
     assertEquals("broken", failures.get(0).variant());
@@ -99,16 +109,68 @@ class CrumpleTest {
   @Test
   void loadedNativeIsReportedAsNative() {
     List<CrumpleLoadFailure> failures = new ArrayList<>();
-    CrumpleImplementation<String> impl = CrumpleImplementation.select(Feature.ENCRYPTION,
+    CrumpleImplementation<BufferPreferring> impl = CrumpleImplementation.select(Feature.ENCRYPTION,
         List.of(
             Variant.ofNative(() -> true, () -> {
-            }, "working", "native"),
-            Variant.ofJava("java")
+            }, "working", NATIVE_FACTORY),
+            Variant.ofJava(JAVA_FACTORY)
         ), failures);
 
     assertEquals("working", impl.name());
     assertTrue(impl.isNative());
-    assertEquals("native", impl.factory());
+    assertSame(NATIVE_FACTORY, impl.factory());
     assertTrue(failures.isEmpty());
+  }
+
+  @Test
+  void implementationPrefersItsFactorysBufferType() {
+    List<CrumpleLoadFailure> failures = new ArrayList<>();
+    CrumpleImplementation<BufferPreferring> impl = CrumpleImplementation.select(Feature.ENCRYPTION,
+        List.of(Variant.ofJava(JAVA_FACTORY)), failures);
+    assertEquals(BufferPreference.HEAP_REQUIRED, impl.preferredBufferType());
+
+    CrumpleLoadResult loaded = CrumpleTestSupport.load();
+    assertEquals(loaded.compress().factory().preferredBufferType(),
+        loaded.compress().preferredBufferType());
+    assertEquals(loaded.cipher().factory().preferredBufferType(),
+        loaded.cipher().preferredBufferType());
+  }
+
+  @Test
+  void codecsPreferTheirFactorysBufferType() throws Exception {
+    CrumpleLoadResult loaded = CrumpleTestSupport.load();
+    for (CrumpleCompressorFactory factory :
+        List.of(JavaCrumpleCompressor.FACTORY, loaded.compress().factory())) {
+      try (CrumpleCompressor compressor = factory.create(-1)) {
+        assertEquals(factory.preferredBufferType(), compressor.preferredBufferType());
+      }
+    }
+
+    SecretKey key = new SecretKeySpec(new byte[16], "AES");
+    byte[] iv = new byte[CrumpleCipherFactory.IV_LENGTH];
+    for (CrumpleCipherFactory factory :
+        List.of(JavaCrumpleCipher.FACTORY, loaded.cipher().factory())) {
+      try (CrumpleCipher encrypt = factory.forEncryption(key, iv);
+          CrumpleCipher decrypt = factory.forDecryption(key, iv)) {
+        assertEquals(factory.preferredBufferType(), encrypt.preferredBufferType());
+        assertEquals(factory.preferredBufferType(), decrypt.preferredBufferType());
+      }
+    }
+  }
+
+  @Test
+  void buffersMatchAnImplementationWithoutCodec() {
+    CrumpleLoadResult result = Crumple.loadAll(JAVA_ONLY);
+    ByteBuf heap = CrumpleBuffers.preferredBuffer(UnpooledByteBufAllocator.DEFAULT,
+        result.cipher(), 16);
+    ByteBuf direct = CrumpleBuffers.preferredBuffer(UnpooledByteBufAllocator.DEFAULT,
+        result.compress(), 16);
+    try {
+      assertTrue(heap.hasArray());
+      assertTrue(direct.isDirect());
+    } finally {
+      heap.release();
+      direct.release();
+    }
   }
 }

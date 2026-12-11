@@ -22,15 +22,7 @@ package io.papermc.crumple;
  * Base interface of crumple's compressors and ciphers: objects that may hold native memory and
  * have requirements on the Netty buffers they process.
  */
-public interface CrumpleCodec extends AutoCloseable {
-
-  /**
-   * Returns which kind of Netty buffer this codec needs or performs best with. Use
-   * {@link CrumpleBuffers} to get a matching buffer.
-   *
-   * @return the buffer preference
-   */
-  BufferPreference preferredBufferType();
+public interface CrumpleCodec extends BufferPreferring, AutoCloseable {
 
   /**
    * Frees this codec's resources. Not closing a codec leaks native memory. After this call, the

@@ -17,11 +17,14 @@
 
 package io.papermc.crumple.compression;
 
+import io.papermc.crumple.BufferPreferring;
+
 /**
  * Creates {@link CrumpleCompressor}s. Obtain one with
- * {@code Crumple.compress().factory()}. Thread-safe.
+ * {@code Crumple.compress().factory()}. Its {@link #preferredBufferType()} is that of every
+ * compressor it creates. Thread-safe.
  */
-public interface CrumpleCompressorFactory {
+public interface CrumpleCompressorFactory extends BufferPreferring {
 
   /**
    * Creates a compressor.

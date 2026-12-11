@@ -44,6 +44,11 @@ public class JavaCrumpleCipher implements CrumpleCipher {
     public CrumpleCipher forDecryption(SecretKey key, byte[] iv) throws GeneralSecurityException {
       return new JavaCrumpleCipher(false, key, iv);
     }
+
+    @Override
+    public BufferPreference preferredBufferType() {
+      return BufferPreference.HEAP_REQUIRED;
+    }
   };
 
   private final Cipher cipher;
@@ -95,6 +100,6 @@ public class JavaCrumpleCipher implements CrumpleCipher {
 
   @Override
   public BufferPreference preferredBufferType() {
-    return BufferPreference.HEAP_REQUIRED;
+    return FACTORY.preferredBufferType();
   }
 }

@@ -18,9 +18,10 @@
 package io.papermc.crumple;
 
 /**
- * The kind of Netty buffer a {@link CrumpleCodec} requires or performs best with.
+ * The kind of Netty buffer a {@link BufferPreferring} requires or performs best with.
  */
 public enum BufferPreference {
+
   /**
    * A heap buffer is required.
    */

@@ -25,11 +25,12 @@ import java.util.function.BooleanSupplier;
 /**
  * The implementation of a crumple feature (compression or encryption) that was loaded for this
  * platform: either a native library or the pure Java fallback. Obtained from
- * {@link Crumple#compress()} and {@link Crumple#cipher()}.
+ * {@link Crumple#compress()} and {@link Crumple#cipher()}. Its {@link #preferredBufferType()} is
+ * that of its factory and of every codec the factory creates.
  *
  * @param <T> the factory type of the feature
  */
-public final class CrumpleImplementation<T> {
+public final class CrumpleImplementation<T extends BufferPreferring> implements BufferPreferring {
 
   private final T factory;
   private final String name;
@@ -45,7 +46,7 @@ public final class CrumpleImplementation<T> {
    * Tries {@code variants} in order and returns the first one that is available and sets up,
    * adding a failure to {@code failures} for each available variant whose setup throws.
    */
-  static <T> CrumpleImplementation<T> select(Feature feature, List<Variant<T>> variants,
+  static <T extends BufferPreferring> CrumpleImplementation<T> select(Feature feature, List<Variant<T>> variants,
       List<CrumpleLoadFailure> failures) {
     for (Variant<T> variant : variants) {
       if (!variant.available.getAsBoolean()) {
@@ -89,6 +90,16 @@ public final class CrumpleImplementation<T> {
    */
   public boolean isNative() {
     return isNative;
+  }
+
+  /**
+   * Returns the buffer preference of the loaded implementation: that of its {@link #factory()}.
+   *
+   * @return the buffer preference
+   */
+  @Override
+  public BufferPreference preferredBufferType() {
+    return factory.preferredBufferType();
   }
 
   static final class Variant<T> {

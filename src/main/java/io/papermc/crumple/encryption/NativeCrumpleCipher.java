@@ -41,6 +41,11 @@ public class NativeCrumpleCipher implements CrumpleCipher {
     public CrumpleCipher forDecryption(SecretKey key, byte[] iv) throws GeneralSecurityException {
       return new NativeCrumpleCipher(false, key, iv);
     }
+
+    @Override
+    public BufferPreference preferredBufferType() {
+      return BufferPreference.DIRECT_REQUIRED;
+    }
   };
   private final long ctx;
   private boolean disposed = false;
@@ -76,6 +81,6 @@ public class NativeCrumpleCipher implements CrumpleCipher {
 
   @Override
   public BufferPreference preferredBufferType() {
-    return BufferPreference.DIRECT_REQUIRED;
+    return FACTORY.preferredBufferType();
   }
 }

@@ -41,7 +41,7 @@ Packages: `com.velocitypowered.natives` -> `io.papermc.crumple`.
 - `VelocityCompressor[Factory]` -> `CrumpleCompressor[Factory]` (`.compression`)
 - `VelocityCipher[Factory]` -> `CrumpleCipher[Factory]` (`.encryption`)
 - `Native`, `Disposable` -> `CrumpleCodec`
-- `MoreByteBufUtils` -> `CrumpleBuffers` (`ensureCompatible`, `preferredBuffer`)
+- `MoreByteBufUtils` -> `CrumpleBuffers` (`ensureCompatible`, `preferredBuffer`); these take a codec or `Crumple.cipher()`/`compress()`
 - `util.BufferPreference` -> `BufferPreference`
 
 ## Cipher IV

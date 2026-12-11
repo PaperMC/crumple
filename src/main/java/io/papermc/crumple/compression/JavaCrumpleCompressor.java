@@ -34,7 +34,17 @@ public class JavaCrumpleCompressor implements CrumpleCompressor {
   /**
    * Factory for the pure Java compressor.
    */
-  public static final CrumpleCompressorFactory FACTORY = JavaCrumpleCompressor::new;
+  public static final CrumpleCompressorFactory FACTORY = new CrumpleCompressorFactory() {
+    @Override
+    public CrumpleCompressor create(int level) {
+      return new JavaCrumpleCompressor(level);
+    }
+
+    @Override
+    public BufferPreference preferredBufferType() {
+      return BufferPreference.DIRECT_PREFERRED;
+    }
+  };
 
   private final Deflater deflater;
   private final Inflater inflater;
@@ -151,6 +161,6 @@ public class JavaCrumpleCompressor implements CrumpleCompressor {
 
   @Override
   public BufferPreference preferredBufferType() {
-    return BufferPreference.DIRECT_PREFERRED;
+    return FACTORY.preferredBufferType();
   }
 }

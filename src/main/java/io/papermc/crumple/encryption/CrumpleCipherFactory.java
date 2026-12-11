@@ -17,14 +17,15 @@
 
 package io.papermc.crumple.encryption;
 
+import io.papermc.crumple.BufferPreferring;
 import java.security.GeneralSecurityException;
 import javax.crypto.SecretKey;
 
 /**
- * Creates {@link CrumpleCipher}s. Obtain one with {@code Crumple.cipher().factory()}.
- * Thread-safe.
+ * Creates {@link CrumpleCipher}s. Obtain one with {@code Crumple.cipher().factory()}. Its
+ * {@link #preferredBufferType()} is that of every cipher it creates. Thread-safe.
  */
-public interface CrumpleCipherFactory {
+public interface CrumpleCipherFactory extends BufferPreferring {
 
   /**
    * The length of the AES-CFB8 initialization vector, in bytes.

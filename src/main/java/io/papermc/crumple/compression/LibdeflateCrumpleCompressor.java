@@ -29,7 +29,17 @@ public class LibdeflateCrumpleCompressor implements CrumpleCompressor {
   /**
    * Factory for the libdeflate compressor; only usable once its native library is loaded.
    */
-  public static final CrumpleCompressorFactory FACTORY = LibdeflateCrumpleCompressor::new;
+  public static final CrumpleCompressorFactory FACTORY = new CrumpleCompressorFactory() {
+    @Override
+    public CrumpleCompressor create(int level) {
+      return new LibdeflateCrumpleCompressor(level);
+    }
+
+    @Override
+    public BufferPreference preferredBufferType() {
+      return BufferPreference.DIRECT_REQUIRED;
+    }
+  };
 
   private final long inflateCtx;
   private final long deflateCtx;
@@ -102,6 +112,6 @@ public class LibdeflateCrumpleCompressor implements CrumpleCompressor {
 
   @Override
   public BufferPreference preferredBufferType() {
-    return BufferPreference.DIRECT_REQUIRED;
+    return FACTORY.preferredBufferType();
   }
 }

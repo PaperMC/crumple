@@ -22,7 +22,9 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 
 /**
- * Helpers to get Netty buffers that match a codec's {@link CrumpleCodec#preferredBufferType()}.
+ * Helpers to get Netty buffers that match a {@link BufferPreferring#preferredBufferType()}: pass the
+ * codec itself, or {@code Crumple.cipher()} / {@code Crumple.compress()} when there is no codec at
+ * hand. Both give the same result for codecs created by the loaded implementation.
  */
 public final class CrumpleBuffers {
 
@@ -31,32 +33,33 @@ public final class CrumpleBuffers {
   }
 
   /**
-   * Returns a buffer with the readable bytes of {@code buf} that {@code codec} can process: either
-   * {@code buf} itself, retained, or a copy in a buffer of the kind the codec requires. Either way,
+   * Returns a buffer with the readable bytes of {@code buf} that {@code target} can process: either
+   * {@code buf} itself, retained, or a copy in a buffer of the kind {@code target} requires. Either way,
    * the caller must {@link ByteBuf#release() release} the returned buffer and still owns its
    * reference to {@code buf}.
    *
    * @param alloc the allocator for a copy, if one is needed
-   * @param codec the codec the buffer will be passed to
+   * @param target the codec, factory or implementation the buffer is for
    * @param buf the buffer to make compatible
-   * @return a buffer compatible with {@code codec}
+   * @return a buffer compatible with {@code target}
    */
-  public static ByteBuf ensureCompatible(ByteBufAllocator alloc, CrumpleCodec codec, ByteBuf buf) {
-    if (isCompatible(codec, buf)) {
+  public static ByteBuf ensureCompatible(ByteBufAllocator alloc, BufferPreferring target,
+      ByteBuf buf) {
+    if (isCompatible(target, buf)) {
       return buf.retain();
     }
 
     // It's not, so we must make a copy.
-    ByteBuf newBuf = preferredBuffer(alloc, codec, buf.readableBytes());
+    ByteBuf newBuf = preferredBuffer(alloc, target, buf.readableBytes());
     newBuf.writeBytes(buf);
     return newBuf;
   }
 
-  private static boolean isCompatible(CrumpleCodec codec, ByteBuf buf) {
-    BufferPreference preferred = codec.preferredBufferType();
+  private static boolean isCompatible(BufferPreferring target, ByteBuf buf) {
+    BufferPreference preferred = target.preferredBufferType();
     return switch (preferred) {
       case DIRECT_PREFERRED, HEAP_PREFERRED ->
-          // The codec prefers this type, but doesn't strictly require we provide it.
+          // The target prefers this type, but doesn't strictly require we provide it.
           true;
       case DIRECT_REQUIRED -> buf.hasMemoryAddress();
       case HEAP_REQUIRED -> buf.hasArray();
@@ -64,16 +67,16 @@ public final class CrumpleBuffers {
   }
 
   /**
-   * Allocates a new, empty buffer of the kind {@code codec} performs best with.
+   * Allocates a new, empty buffer of the kind {@code target} performs best with.
    *
    * @param alloc the allocator to use
-   * @param codec the codec the buffer will be passed to
+   * @param target the codec, factory or implementation the buffer is for
    * @param initialCapacity the initial capacity of the buffer
    * @return a new buffer, to be released by the caller
    */
-  public static ByteBuf preferredBuffer(ByteBufAllocator alloc, CrumpleCodec codec,
+  public static ByteBuf preferredBuffer(ByteBufAllocator alloc, BufferPreferring target,
       int initialCapacity) {
-    return switch (codec.preferredBufferType()) {
+    return switch (target.preferredBufferType()) {
       case HEAP_REQUIRED, HEAP_PREFERRED -> alloc.heapBuffer(initialCapacity);
       case DIRECT_PREFERRED, DIRECT_REQUIRED -> alloc.directBuffer(initialCapacity);
     };
