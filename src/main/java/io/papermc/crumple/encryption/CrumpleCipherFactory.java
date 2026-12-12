@@ -23,7 +23,7 @@ import javax.crypto.SecretKey;
 
 /**
  * Creates {@link CrumpleCipher}s. Obtain one with {@code Crumple.cipher().factory()}. Its
- * {@link #preferredBufferType()} is that of every cipher it creates. Thread-safe.
+ * {@link #bufferPreference()} is that of every cipher it creates. Thread-safe.
  */
 public interface CrumpleCipherFactory extends BufferPreferring {
 
@@ -41,9 +41,10 @@ public interface CrumpleCipherFactory extends BufferPreferring {
    * directions in the same cipher state, so it is insecure; only use it where the protocol
    * requires it.
    *
-   * @param key the AES key
+   * @param key the 16-byte AES-128 key
    * @param iv the {@value #IV_LENGTH}-byte IV
    * @return the cipher
+   * @throws IllegalArgumentException if {@code key} or {@code iv} is not 16 bytes
    * @throws GeneralSecurityException if the cipher can't be initialized
    */
   CrumpleCipher forEncryption(SecretKey key, byte[] iv) throws GeneralSecurityException;
@@ -57,9 +58,10 @@ public interface CrumpleCipherFactory extends BufferPreferring {
    * directions in the same cipher state, so it is insecure; only use it where the protocol
    * requires it.
    *
-   * @param key the AES key
+   * @param key the 16-byte AES-128 key
    * @param iv the {@value #IV_LENGTH}-byte IV
    * @return the cipher
+   * @throws IllegalArgumentException if {@code key} or {@code iv} is not 16 bytes
    * @throws GeneralSecurityException if the cipher can't be initialized
    */
   CrumpleCipher forDecryption(SecretKey key, byte[] iv) throws GeneralSecurityException;

@@ -25,7 +25,7 @@ import io.papermc.crumple.CrumpleCodec;
  * how it was created by a {@link CrumpleCipherFactory}. The cipher is a stream: every call
  * continues where the previous one left off.
  *
- * <p>Buffers passed to {@link #process(ByteBuf)} must match {@link #preferredBufferType()}; see
+ * <p>Buffers passed to {@link #process(ByteBuf)} must match {@link #bufferPreference()}; see
  * {@link io.papermc.crumple.CrumpleBuffers}. An instance is not thread-safe and must be
  * {@link #close() closed} when done to free native memory.
  */

@@ -31,7 +31,8 @@ CrumpleCipher encryptor = Crumple.cipher().factory().forEncryption(key, iv);
 ```
 
 crumple reads no system properties; applications decide whether natives are enabled and pass that in through
-`Crumple.load`.
+`Crumple.load`. The API is the module `io.papermc.crumple` with its packages `io.papermc.crumple`, `.compression`
+and `.encryption`; `io.papermc.crumple.internal` is not API and may change in any release.
 
 Migrating from Velocity's `velocity-native`? See [MIGRATING.md](MIGRATING.md).
 

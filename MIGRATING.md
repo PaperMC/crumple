@@ -41,8 +41,22 @@ Packages: `com.velocitypowered.natives` -> `io.papermc.crumple`.
 - `VelocityCompressor[Factory]` -> `CrumpleCompressor[Factory]` (`.compression`)
 - `VelocityCipher[Factory]` -> `CrumpleCipher[Factory]` (`.encryption`)
 - `Native`, `Disposable` -> `CrumpleCodec`
+- `preferredBufferType()` -> `bufferPreference()`
+- `JavaVelocityCompressor`, `LibdeflateVelocityCompressor`, `JavaVelocityCipher`, `NativeVelocityCipher` -> internal (`.internal.*`), not API; use `Crumple.compress()`/`cipher()`
 - `MoreByteBufUtils` -> `CrumpleBuffers` (`ensureCompatible`, `preferredBuffer`); these take a codec or `Crumple.cipher()`/`compress()`
 - `util.BufferPreference` -> `BufferPreference`
+
+## Compression
+
+`create(level)` takes `Deflater`'s levels everywhere: -1 (default), 0 (none) to 9. libdeflate used to reject 0 and
+accept 10-12.
+
+`deflate` throws `IllegalArgumentException` for a destination with zero capacity; libdeflate used to loop forever.
+
+## Cipher key
+
+Keys must be 16 bytes (AES-128). The Java cipher used to accept 24 and 32; it now throws `IllegalArgumentException`,
+as the native cipher did.
 
 ## Cipher IV
 

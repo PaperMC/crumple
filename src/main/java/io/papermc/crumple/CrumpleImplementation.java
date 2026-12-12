@@ -25,7 +25,7 @@ import java.util.function.BooleanSupplier;
 /**
  * The implementation of a crumple feature (compression or encryption) that was loaded for this
  * platform: either a native library or the pure Java fallback. Obtained from
- * {@link Crumple#compress()} and {@link Crumple#cipher()}. Its {@link #preferredBufferType()} is
+ * {@link Crumple#compress()} and {@link Crumple#cipher()}. Its {@link #bufferPreference()} is
  * that of its factory and of every codec the factory creates.
  *
  * @param <T> the factory type of the feature
@@ -98,8 +98,8 @@ public final class CrumpleImplementation<T extends BufferPreferring> implements 
    * @return the buffer preference
    */
   @Override
-  public BufferPreference preferredBufferType() {
-    return factory.preferredBufferType();
+  public BufferPreference bufferPreference() {
+    return factory.bufferPreference();
   }
 
   static final class Variant<T> {

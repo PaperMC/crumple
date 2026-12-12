@@ -15,10 +15,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package io.papermc.crumple.encryption;
+package io.papermc.crumple.internal.encryption;
 
 import io.netty.buffer.ByteBuf;
 import io.papermc.crumple.BufferPreference;
+import io.papermc.crumple.encryption.CrumpleCipher;
+import io.papermc.crumple.encryption.CrumpleCipherFactory;
 import java.security.GeneralSecurityException;
 import java.util.Objects;
 import javax.crypto.Cipher;
@@ -46,7 +48,7 @@ public class JavaCrumpleCipher implements CrumpleCipher {
     }
 
     @Override
-    public BufferPreference preferredBufferType() {
+    public BufferPreference bufferPreference() {
       return BufferPreference.HEAP_REQUIRED;
     }
   };
@@ -57,6 +59,9 @@ public class JavaCrumpleCipher implements CrumpleCipher {
   private JavaCrumpleCipher(boolean encrypt, SecretKey key, byte[] iv)
       throws GeneralSecurityException {
     Objects.requireNonNull(iv, "iv");
+    if (key.getEncoded().length != 16) {
+      throw new IllegalArgumentException("key not 16 bytes");
+    }
     if (iv.length != CrumpleCipherFactory.IV_LENGTH) {
       throw new IllegalArgumentException("IV not " + CrumpleCipherFactory.IV_LENGTH + " bytes");
     }
@@ -99,7 +104,7 @@ public class JavaCrumpleCipher implements CrumpleCipher {
   }
 
   @Override
-  public BufferPreference preferredBufferType() {
-    return FACTORY.preferredBufferType();
+  public BufferPreference bufferPreference() {
+    return FACTORY.bufferPreference();
   }
 }

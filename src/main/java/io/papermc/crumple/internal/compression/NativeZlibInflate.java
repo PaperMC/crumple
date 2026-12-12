@@ -15,17 +15,19 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package io.papermc.crumple.compression;
+package io.papermc.crumple.internal.compression;
+
+import java.util.zip.DataFormatException;
 
 /**
- * Represents a native interface for zlib's deflate functions.
+ * Represents a native interface for zlib's inflate functions.
  */
-class NativeZlibDeflate {
+class NativeZlibInflate {
 
-  static native long init(int level);
+  static native long init();
 
   static native long free(long ctx);
 
-  static native int process(long ctx, long sourceAddress, int sourceLength, long destinationAddress,
-      int destinationLength);
+  static native boolean process(long ctx, long sourceAddress, int sourceLength,
+      long destinationAddress, int destinationLength) throws DataFormatException;
 }

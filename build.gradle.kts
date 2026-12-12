@@ -32,6 +32,15 @@ testing.suites.named<JvmTestSuite>("test") {
     }
 }
 
+// Document only the API: leave out io.papermc.crumple.internal, whose compiled classes still resolve through the
+// module's classes.
+tasks.javadoc {
+    exclude("io/papermc/crumple/internal/**")
+    val classes = sourceSets.main.get().output.classesDirs
+    inputs.files(classes)
+    (options as StandardJavadocDocletOptions).addStringOption("-patch-module", "io.papermc.crumple=${classes.asPath}")
+}
+
 checkstyle {
     configFile = file("config/checkstyle/checkstyle.xml")
     maxErrors = 0

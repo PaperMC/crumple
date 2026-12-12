@@ -30,6 +30,7 @@ import io.netty.buffer.Unpooled;
 import io.papermc.crumple.BufferPreference;
 import io.papermc.crumple.Crumple;
 import io.papermc.crumple.CrumpleTestSupport;
+import io.papermc.crumple.internal.encryption.JavaCrumpleCipher;
 import java.security.GeneralSecurityException;
 import java.util.Arrays;
 import java.util.HexFormat;
@@ -109,6 +110,14 @@ class CrumpleCipherTest {
 
   @ParameterizedTest(name = "{0}")
   @MethodSource("factories")
+  void rejectsKeyNot16Bytes(String name, CrumpleCipherFactory factory) {
+    SecretKey key = aesKey(new byte[32]);
+    assertThrows(IllegalArgumentException.class, () -> factory.forEncryption(key, AES_IV));
+    assertThrows(IllegalArgumentException.class, () -> factory.forDecryption(key, AES_IV));
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("factories")
   void nistEncrypt(String name, CrumpleCipherFactory factory) throws GeneralSecurityException {
     assertArrayEquals(NIST_CIPHERTEXT,
         process(factory.forEncryption(aesKey(NIST_KEY), NIST_IV), NIST_PLAINTEXT));
@@ -180,19 +189,6 @@ class CrumpleCipherTest {
   }
 
   @Test
-  void nativeRejectsBadArrays() {
-    assumeTrue(Crumple.cipher().isNative(), "No native cipher on this host");
-
-    // These would crash the JVM rather than throw if the native code didn't check them itself.
-    assertThrows(NullPointerException.class, () -> OpenSslCipherImpl.init(null, AES_IV, true));
-    assertThrows(NullPointerException.class, () -> OpenSslCipherImpl.init(AES_KEY, null, true));
-    assertThrows(IllegalArgumentException.class,
-        () -> OpenSslCipherImpl.init(new byte[15], AES_IV, true));
-    assertThrows(IllegalArgumentException.class,
-        () -> OpenSslCipherImpl.init(AES_KEY, new byte[17], true));
-  }
-
-  @Test
   void nativeMatchesJava() throws GeneralSecurityException {
     CrumpleCipherFactory nativeFactory = Crumple.cipher().factory();
     assumeTrue(nativeFactory != JavaCrumpleCipher.FACTORY, "No native cipher on this host");
@@ -243,7 +239,7 @@ class CrumpleCipherTest {
   }
 
   private static ByteBuf allocate(CrumpleCipher cipher, int capacity) {
-    BufferPreference preference = cipher.preferredBufferType();
+    BufferPreference preference = cipher.bufferPreference();
     return preference == BufferPreference.DIRECT_REQUIRED
         || preference == BufferPreference.DIRECT_PREFERRED
         ? Unpooled.directBuffer(capacity) : Unpooled.buffer(capacity);

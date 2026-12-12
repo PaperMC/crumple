@@ -29,7 +29,9 @@ import io.netty.buffer.Unpooled;
 import io.papermc.crumple.BufferPreference;
 import io.papermc.crumple.Crumple;
 import io.papermc.crumple.CrumpleTestSupport;
+import io.papermc.crumple.internal.compression.JavaCrumpleCompressor;
 import java.io.IOException;
+import java.util.List;
 import java.util.Random;
 import java.util.function.Supplier;
 import java.util.zip.DataFormatException;
@@ -58,11 +60,44 @@ class CrumpleCompressorTest {
   @EnabledOnOs({LINUX})
   void nativeIntegrityCheck() throws DataFormatException {
     CrumpleCompressor compressor = Crumple.compress().factory().create(Deflater.DEFAULT_COMPRESSION);
-    if (compressor.preferredBufferType() != BufferPreference.DIRECT_REQUIRED) {
+    if (compressor.bufferPreference() != BufferPreference.DIRECT_REQUIRED) {
       compressor.close();
       fail("Loaded regular compressor; failures: " + CrumpleTestSupport.failures());
     }
     check(compressor, () -> Unpooled.directBuffer(TEST_DATA.length + 32));
+  }
+
+  /**
+   * The Java compressor, plus the loaded one (native on a host with natives).
+   */
+  private static List<CrumpleCompressorFactory> factories() {
+    return List.of(JavaCrumpleCompressor.FACTORY, Crumple.compress().factory());
+  }
+
+  @Test
+  void levelsFollowDeflater() throws DataFormatException {
+    for (CrumpleCompressorFactory factory : factories()) {
+      for (int level = -1; level <= 9; level++) {
+        check(factory.create(level), () -> Unpooled.directBuffer(TEST_DATA.length + 32));
+      }
+      assertThrows(IllegalArgumentException.class, () -> factory.create(-2));
+      assertThrows(IllegalArgumentException.class, () -> factory.create(10));
+    }
+  }
+
+  @Test
+  void deflateRejectsZeroCapacityDestination() {
+    for (CrumpleCompressorFactory factory : factories()) {
+      ByteBuf source = Unpooled.directBuffer().writeBytes(TEST_DATA);
+      ByteBuf destination = Unpooled.directBuffer(0);
+      try (CrumpleCompressor compressor = factory.create(-1)) {
+        assertThrows(IllegalArgumentException.class,
+            () -> compressor.deflate(source, destination));
+      } finally {
+        source.release();
+        destination.release();
+      }
+    }
   }
 
   @Test
@@ -97,7 +132,7 @@ class CrumpleCompressorTest {
   @EnabledOnOs({LINUX})
   void nativeRejectsUnderReportedUncompressedSize() throws DataFormatException {
     CrumpleCompressor compressor = Crumple.compress().factory().create(Deflater.DEFAULT_COMPRESSION);
-    if (compressor.preferredBufferType() != BufferPreference.DIRECT_REQUIRED) {
+    if (compressor.bufferPreference() != BufferPreference.DIRECT_REQUIRED) {
       compressor.close();
       fail("Loaded regular compressor; failures: " + CrumpleTestSupport.failures());
     }

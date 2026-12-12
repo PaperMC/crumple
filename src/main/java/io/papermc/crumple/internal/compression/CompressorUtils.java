@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2018-2021 Velocity Contributors
+ * Copyright (C) 2019-2023 Velocity Contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -15,19 +15,15 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package io.papermc.crumple.compression;
+package io.papermc.crumple.internal.compression;
 
-import java.util.zip.DataFormatException;
+class CompressorUtils {
+  /**
+   * The default preferred output buffer size for zlib.
+   */
+  static final int ZLIB_BUFFER_SIZE = 8192;
 
-/**
- * Represents a native interface for zlib's inflate functions.
- */
-class NativeZlibInflate {
-
-  static native long init();
-
-  static native long free(long ctx);
-
-  static native boolean process(long ctx, long sourceAddress, int sourceLength,
-      long destinationAddress, int destinationLength) throws DataFormatException;
+  private CompressorUtils() {
+    throw new AssertionError();
+  }
 }

@@ -6,7 +6,7 @@
 #include "jni_util.h"
 
 JNIEXPORT jlong JNICALL
-Java_io_papermc_crumple_compression_NativeZlibInflate_init(JNIEnv *env,
+Java_io_papermc_crumple_internal_compression_NativeZlibInflate_init(JNIEnv *env,
     jclass clazz)
 {
     struct libdeflate_decompressor *decompress = libdeflate_alloc_decompressor();
@@ -20,7 +20,7 @@ Java_io_papermc_crumple_compression_NativeZlibInflate_init(JNIEnv *env,
 }
 
 JNIEXPORT void JNICALL
-Java_io_papermc_crumple_compression_NativeZlibInflate_free(JNIEnv *env,
+Java_io_papermc_crumple_internal_compression_NativeZlibInflate_free(JNIEnv *env,
     jclass clazz,
     jlong ctx)
 {
@@ -28,7 +28,7 @@ Java_io_papermc_crumple_compression_NativeZlibInflate_free(JNIEnv *env,
 }
 
 JNIEXPORT jboolean JNICALL
-Java_io_papermc_crumple_compression_NativeZlibInflate_process(JNIEnv *env,
+Java_io_papermc_crumple_internal_compression_NativeZlibInflate_process(JNIEnv *env,
     jclass clazz,
     jlong ctx,
     jlong sourceAddress,

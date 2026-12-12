@@ -31,5 +31,5 @@ public interface BufferPreferring {
    *
    * @return the buffer preference
    */
-  BufferPreference preferredBufferType();
+  BufferPreference bufferPreference();
 }

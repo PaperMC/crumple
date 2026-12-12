@@ -22,7 +22,7 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufAllocator;
 
 /**
- * Helpers to get Netty buffers that match a {@link BufferPreferring#preferredBufferType()}: pass the
+ * Helpers to get Netty buffers that match a {@link BufferPreferring#bufferPreference()}: pass the
  * codec itself, or {@code Crumple.cipher()} / {@code Crumple.compress()} when there is no codec at
  * hand. Both give the same result for codecs created by the loaded implementation.
  */
@@ -56,7 +56,7 @@ public final class CrumpleBuffers {
   }
 
   private static boolean isCompatible(BufferPreferring target, ByteBuf buf) {
-    BufferPreference preferred = target.preferredBufferType();
+    BufferPreference preferred = target.bufferPreference();
     return switch (preferred) {
       case DIRECT_PREFERRED, HEAP_PREFERRED ->
           // The target prefers this type, but doesn't strictly require we provide it.
@@ -76,7 +76,7 @@ public final class CrumpleBuffers {
    */
   public static ByteBuf preferredBuffer(ByteBufAllocator alloc, BufferPreferring target,
       int initialCapacity) {
-    return switch (target.preferredBufferType()) {
+    return switch (target.bufferPreference()) {
       case HEAP_REQUIRED, HEAP_PREFERRED -> alloc.heapBuffer(initialCapacity);
       case DIRECT_PREFERRED, DIRECT_REQUIRED -> alloc.directBuffer(initialCapacity);
     };

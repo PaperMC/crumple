@@ -15,12 +15,14 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package io.papermc.crumple.compression;
+package io.papermc.crumple.internal.compression;
 
-import static io.papermc.crumple.compression.CompressorUtils.ZLIB_BUFFER_SIZE;
+import static io.papermc.crumple.internal.compression.CompressorUtils.ZLIB_BUFFER_SIZE;
 
 import io.netty.buffer.ByteBuf;
 import io.papermc.crumple.BufferPreference;
+import io.papermc.crumple.compression.CrumpleCompressor;
+import io.papermc.crumple.compression.CrumpleCompressorFactory;
 import java.nio.ByteBuffer;
 import java.util.zip.DataFormatException;
 import java.util.zip.Deflater;
@@ -41,7 +43,7 @@ public class JavaCrumpleCompressor implements CrumpleCompressor {
     }
 
     @Override
-    public BufferPreference preferredBufferType() {
+    public BufferPreference bufferPreference() {
       return BufferPreference.DIRECT_PREFERRED;
     }
   };
@@ -118,6 +120,9 @@ public class JavaCrumpleCompressor implements CrumpleCompressor {
   @Override
   public void deflate(ByteBuf source, ByteBuf destination) throws DataFormatException {
     ensureNotDisposed();
+    if (destination.capacity() == 0) {
+      throw new IllegalArgumentException("destination has zero capacity");
+    }
 
     // We (probably) can't nicely deal with >=1 buffer nicely, so let's scream loudly.
     if (source.nioBufferCount() != 1) {
@@ -160,7 +165,7 @@ public class JavaCrumpleCompressor implements CrumpleCompressor {
   }
 
   @Override
-  public BufferPreference preferredBufferType() {
-    return FACTORY.preferredBufferType();
+  public BufferPreference bufferPreference() {
+    return FACTORY.bufferPreference();
   }
 }

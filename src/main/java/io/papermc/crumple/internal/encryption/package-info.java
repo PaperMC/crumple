@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2020-2026 Velocity Contributors
+ * Copyright (C) 2026 PaperMC Contributors
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -15,15 +15,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package io.papermc.crumple.encryption;
-
-import java.security.GeneralSecurityException;
-
-class OpenSslCipherImpl {
-
-  static native long init(byte[] key, byte[] iv, boolean encrypt) throws GeneralSecurityException;
-
-  static native void process(long ctx, long source, int len, long dest);
-
-  static native void free(long ptr);
-}
+/**
+ * crumple's encryption implementations. Internal: not API, and may change in any release.
+ */
+package io.papermc.crumple.internal.encryption;

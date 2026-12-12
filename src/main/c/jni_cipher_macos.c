@@ -9,7 +9,7 @@
 typedef unsigned char byte;
 
 JNIEXPORT jlong JNICALL
-Java_io_papermc_crumple_encryption_OpenSslCipherImpl_init(JNIEnv *env,
+Java_io_papermc_crumple_internal_encryption_OpenSslCipherImpl_init(JNIEnv *env,
     jclass clazz,
     jbyteArray key,
     jbyteArray iv,
@@ -83,7 +83,7 @@ cleanup:
 }
 
 JNIEXPORT void JNICALL
-Java_io_papermc_crumple_encryption_OpenSslCipherImpl_free(JNIEnv *env,
+Java_io_papermc_crumple_internal_encryption_OpenSslCipherImpl_free(JNIEnv *env,
     jclass clazz,
     jlong ptr)
 {
@@ -91,7 +91,7 @@ Java_io_papermc_crumple_encryption_OpenSslCipherImpl_free(JNIEnv *env,
 }
 
 JNIEXPORT void JNICALL
-Java_io_papermc_crumple_encryption_OpenSslCipherImpl_process(JNIEnv *env,
+Java_io_papermc_crumple_internal_encryption_OpenSslCipherImpl_process(JNIEnv *env,
     jclass clazz,
     jlong ptr,
     jlong source,

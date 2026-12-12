@@ -15,10 +15,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package io.papermc.crumple.encryption;
+package io.papermc.crumple.internal.encryption;
 
 import io.netty.buffer.ByteBuf;
 import io.papermc.crumple.BufferPreference;
+import io.papermc.crumple.encryption.CrumpleCipher;
+import io.papermc.crumple.encryption.CrumpleCipherFactory;
 import java.security.GeneralSecurityException;
 import java.util.Objects;
 import javax.crypto.SecretKey;
@@ -43,7 +45,7 @@ public class NativeCrumpleCipher implements CrumpleCipher {
     }
 
     @Override
-    public BufferPreference preferredBufferType() {
+    public BufferPreference bufferPreference() {
       return BufferPreference.DIRECT_REQUIRED;
     }
   };
@@ -80,7 +82,7 @@ public class NativeCrumpleCipher implements CrumpleCipher {
   }
 
   @Override
-  public BufferPreference preferredBufferType() {
-    return FACTORY.preferredBufferType();
+  public BufferPreference bufferPreference() {
+    return FACTORY.bufferPreference();
   }
 }

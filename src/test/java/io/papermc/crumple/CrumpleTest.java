@@ -29,10 +29,10 @@ import io.papermc.crumple.CrumpleImplementation.Variant;
 import io.papermc.crumple.CrumpleLoadFailure.Feature;
 import io.papermc.crumple.compression.CrumpleCompressor;
 import io.papermc.crumple.compression.CrumpleCompressorFactory;
-import io.papermc.crumple.compression.JavaCrumpleCompressor;
 import io.papermc.crumple.encryption.CrumpleCipher;
 import io.papermc.crumple.encryption.CrumpleCipherFactory;
-import io.papermc.crumple.encryption.JavaCrumpleCipher;
+import io.papermc.crumple.internal.compression.JavaCrumpleCompressor;
+import io.papermc.crumple.internal.encryption.JavaCrumpleCipher;
 import java.util.ArrayList;
 import java.util.List;
 import javax.crypto.SecretKey;
@@ -85,7 +85,7 @@ class CrumpleTest {
 
   @Test
   void failedVariantsAreReported() {
-    NativeSetupException boom = new NativeSetupException("boom");
+    NativeSetupException boom = new NativeSetupException("boom", new UnsatisfiedLinkError("boom"));
     List<CrumpleLoadFailure> failures = new ArrayList<>();
     CrumpleImplementation<BufferPreferring> impl = CrumpleImplementation.select(Feature.COMPRESSION,
         List.of(
@@ -127,13 +127,13 @@ class CrumpleTest {
     List<CrumpleLoadFailure> failures = new ArrayList<>();
     CrumpleImplementation<BufferPreferring> impl = CrumpleImplementation.select(Feature.ENCRYPTION,
         List.of(Variant.ofJava(JAVA_FACTORY)), failures);
-    assertEquals(BufferPreference.HEAP_REQUIRED, impl.preferredBufferType());
+    assertEquals(BufferPreference.HEAP_REQUIRED, impl.bufferPreference());
 
     CrumpleLoadResult loaded = CrumpleTestSupport.load();
-    assertEquals(loaded.compress().factory().preferredBufferType(),
-        loaded.compress().preferredBufferType());
-    assertEquals(loaded.cipher().factory().preferredBufferType(),
-        loaded.cipher().preferredBufferType());
+    assertEquals(loaded.compress().factory().bufferPreference(),
+        loaded.compress().bufferPreference());
+    assertEquals(loaded.cipher().factory().bufferPreference(),
+        loaded.cipher().bufferPreference());
   }
 
   @Test
@@ -142,7 +142,7 @@ class CrumpleTest {
     for (CrumpleCompressorFactory factory :
         List.of(JavaCrumpleCompressor.FACTORY, loaded.compress().factory())) {
       try (CrumpleCompressor compressor = factory.create(-1)) {
-        assertEquals(factory.preferredBufferType(), compressor.preferredBufferType());
+        assertEquals(factory.bufferPreference(), compressor.bufferPreference());
       }
     }
 
@@ -152,8 +152,8 @@ class CrumpleTest {
         List.of(JavaCrumpleCipher.FACTORY, loaded.cipher().factory())) {
       try (CrumpleCipher encrypt = factory.forEncryption(key, iv);
           CrumpleCipher decrypt = factory.forDecryption(key, iv)) {
-        assertEquals(factory.preferredBufferType(), encrypt.preferredBufferType());
-        assertEquals(factory.preferredBufferType(), decrypt.preferredBufferType());
+        assertEquals(factory.bufferPreference(), encrypt.bufferPreference());
+        assertEquals(factory.bufferPreference(), decrypt.bufferPreference());
       }
     }
   }

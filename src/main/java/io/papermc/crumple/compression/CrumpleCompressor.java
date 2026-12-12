@@ -25,7 +25,7 @@ import java.util.zip.DataFormatException;
  * Compresses and decompresses zlib streams, as used by the Minecraft protocol. Created by a
  * {@link CrumpleCompressorFactory}.
  *
- * <p>Both buffers passed to a call must match {@link #preferredBufferType()}; see
+ * <p>Both buffers passed to a call must match {@link #bufferPreference()}; see
  * {@link io.papermc.crumple.CrumpleBuffers}. An instance is not thread-safe, may be reused
  * for any number of calls, and must be {@link #close() closed} when done to free native memory.
  */
@@ -51,9 +51,12 @@ public interface CrumpleCompressor extends CrumpleCodec {
    * {@code destination}, growing it if needed and advancing its writer index. The reader index of
    * {@code source} may or may not be advanced.
    *
+   * <p>{@code destination} must have a non-zero capacity, as it may be grown by doubling it.
+   *
    * @param source the data to compress
-   * @param destination the buffer to write the compressed data to
+   * @param destination the buffer to write the compressed data to, with a non-zero capacity
    * @throws DataFormatException if compression fails
+   * @throws IllegalArgumentException if {@code destination} has a capacity of zero
    * @throws IllegalStateException if this compressor is closed
    */
   void deflate(ByteBuf source, ByteBuf destination) throws DataFormatException;

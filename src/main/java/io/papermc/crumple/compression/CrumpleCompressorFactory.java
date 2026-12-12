@@ -21,7 +21,7 @@ import io.papermc.crumple.BufferPreferring;
 
 /**
  * Creates {@link CrumpleCompressor}s. Obtain one with
- * {@code Crumple.compress().factory()}. Its {@link #preferredBufferType()} is that of every
+ * {@code Crumple.compress().factory()}. Its {@link #bufferPreference()} is that of every
  * compressor it creates. Thread-safe.
  */
 public interface CrumpleCompressorFactory extends BufferPreferring {
@@ -29,10 +29,10 @@ public interface CrumpleCompressorFactory extends BufferPreferring {
   /**
    * Creates a compressor.
    *
-   * @param level the compression level: {@code -1} for the default, or {@code 1} (fastest) to
-   *     {@code 9} (smallest)
+   * @param level the compression level, as for {@link java.util.zip.Deflater}: {@code -1} for the
+   *     default, {@code 0} for no compression, or {@code 1} (fastest) to {@code 9} (smallest)
    * @return a new compressor, to be closed by the caller
-   * @throws IllegalArgumentException if the level is not supported by this implementation
+   * @throws IllegalArgumentException if the level is not between {@code -1} and {@code 9}
    */
   CrumpleCompressor create(int level);
 }

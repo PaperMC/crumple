@@ -15,10 +15,12 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-package io.papermc.crumple.compression;
+package io.papermc.crumple.internal.compression;
 
 import io.netty.buffer.ByteBuf;
 import io.papermc.crumple.BufferPreference;
+import io.papermc.crumple.compression.CrumpleCompressor;
+import io.papermc.crumple.compression.CrumpleCompressorFactory;
 import java.util.zip.DataFormatException;
 
 /**
@@ -36,7 +38,7 @@ public class LibdeflateCrumpleCompressor implements CrumpleCompressor {
     }
 
     @Override
-    public BufferPreference preferredBufferType() {
+    public BufferPreference bufferPreference() {
       return BufferPreference.DIRECT_REQUIRED;
     }
   };
@@ -46,10 +48,10 @@ public class LibdeflateCrumpleCompressor implements CrumpleCompressor {
   private boolean disposed = false;
 
   private LibdeflateCrumpleCompressor(int level) {
-    int correctedLevel = level == -1 ? 6 : level;
-    if (correctedLevel > 12 || correctedLevel < 1) {
+    if (level < -1 || level > 9) {
       throw new IllegalArgumentException("Invalid compression level " + level);
     }
+    int correctedLevel = level == -1 ? 6 : level;
 
     this.inflateCtx = NativeZlibInflate.init();
     this.deflateCtx = NativeZlibDeflate.init(correctedLevel);
@@ -76,6 +78,9 @@ public class LibdeflateCrumpleCompressor implements CrumpleCompressor {
   @Override
   public void deflate(ByteBuf source, ByteBuf destination) throws DataFormatException {
     ensureNotDisposed();
+    if (destination.capacity() == 0) {
+      throw new IllegalArgumentException("destination has zero capacity");
+    }
 
     while (true) {
       long sourceAddress = source.memoryAddress() + source.readerIndex();
@@ -111,7 +116,7 @@ public class LibdeflateCrumpleCompressor implements CrumpleCompressor {
   }
 
   @Override
-  public BufferPreference preferredBufferType() {
-    return FACTORY.preferredBufferType();
+  public BufferPreference bufferPreference() {
+    return FACTORY.bufferPreference();
   }
 }
