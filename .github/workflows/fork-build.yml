@@ -1,0 +1,61 @@
+name: Fork build
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: "Build (Linux ${{ matrix.arch }})"
+    if: >-
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository)
+      || (github.event_name == 'push' && github.repository != 'PaperMC/crumple')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: "git / checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "java / setup"
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: zulu
+          java-version: 25
+
+      - name: "gradle / setup"
+        uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+
+      - name: "natives / build"
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: ARCHS=$ARCH ./build-support/build-all-linux-natives.sh
+
+      - name: "gradle / build"
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: ./gradlew build nativeTestBundle "-Pcrumple.requireNatives=linux_$ARCH" --stacktrace
+
+      - name: "natives / verify / focal"
+        run: ./build-support/verify-natives.sh focal
+
+      - name: "natives / verify / jammy"
+        run: ./build-support/verify-natives.sh jammy
+
+      - name: "natives / verify / alpine"
+        run: ./build-support/verify-natives.sh alpine
