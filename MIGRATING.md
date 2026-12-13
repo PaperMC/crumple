@@ -6,11 +6,11 @@ crumple is velocity-native moved to `io.papermc.crumple`, with an explicit load 
 
 ```kotlin
 repositories {
-    maven("https://repo.papermc.io/repository/maven-snapshots/")
+    maven("https://repo.papermc.io/repository/maven-public/")
 }
 
 dependencies {
-    implementation("io.papermc.crumple:crumple:1.0.0-SNAPSHOT")
+    implementation("io.papermc.crumple:crumple:1.0.0")
 }
 ```
 
