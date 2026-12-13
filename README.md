@@ -104,7 +104,7 @@ JDK built for an older glibc, such as Zulu). To fail the build when natives are 
 
 ## Continuous integration and publishing
 
-`.github/workflows/build.yml` builds each platform's natives on a [Namespace](https://namespace.so) runner of that
+`.github/workflows/publish.yml` builds each platform's natives on a [Namespace](https://namespace.so) runner of that
 platform, packages them into one jar and checks it with `verify-natives.sh` before publishing. Pushes to `main`
 publish `-SNAPSHOT` versions and published GitHub releases publish signed releases.
 
