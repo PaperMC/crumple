@@ -30,7 +30,7 @@ final class NativeConstraints {
   private static final boolean IS_AARCH64;
   private static final boolean CAN_GET_MEMORYADDRESS;
   private static final boolean IS_LINUX;
-  private static final boolean IS_WINDOWS;
+  static final boolean IS_WINDOWS;
   private static final boolean IS_MUSL_LIBC;
 
   static {
