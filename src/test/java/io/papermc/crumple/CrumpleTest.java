@@ -17,8 +17,10 @@
 
 package io.papermc.crumple;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -33,11 +35,17 @@ import io.papermc.crumple.encryption.CrumpleCipher;
 import io.papermc.crumple.encryption.CrumpleCipherFactory;
 import io.papermc.crumple.internal.compression.JavaCrumpleCompressor;
 import io.papermc.crumple.internal.encryption.JavaCrumpleCipher;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class CrumpleTest {
 
@@ -172,5 +180,32 @@ class CrumpleTest {
       heap.release();
       direct.release();
     }
+  }
+
+  @Test
+  void extractReusableWritesOnceAndReuses(@TempDir Path dir) throws IOException {
+    byte[] contents = {1, 2, 3};
+    Path first = Crumple.extractReusable(contents, dir, ".dll");
+    assertTrue(first.getFileName().toString().matches("crumple-[0-9a-f]{16}\\.dll"));
+    assertArrayEquals(contents, Files.readAllBytes(first));
+
+    FileTime old = FileTime.fromMillis(0);
+    Files.setLastModifiedTime(first, old);
+    assertEquals(first, Crumple.extractReusable(contents, dir, ".dll"));
+    assertEquals(old, Files.getLastModifiedTime(first), "an intact file must not be rewritten");
+
+    assertNotEquals(first, Crumple.extractReusable(new byte[] {4}, dir, ".dll"));
+    try (Stream<Path> files = Files.list(dir)) {
+      assertEquals(2, files.count(), "no .partial files left behind");
+    }
+  }
+
+  @Test
+  void extractReusableReplacesCorruptFile(@TempDir Path dir) throws IOException {
+    byte[] contents = {1, 2, 3};
+    Path file = Crumple.extractReusable(contents, dir, ".dll");
+    Files.write(file, new byte[] {1, 2});
+    assertEquals(file, Crumple.extractReusable(contents, dir, ".dll"));
+    assertArrayEquals(contents, Files.readAllBytes(file));
   }
 }

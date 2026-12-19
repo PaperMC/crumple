@@ -31,7 +31,11 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
@@ -149,6 +153,11 @@ public final class Crumple {
             "libdeflate (macOS ARM64 / Apple Silicon)",
             LibdeflateCrumpleCompressor.FACTORY),
 
+        Variant.ofNative(when(options, NativeConstraints.WINDOWS_X86_64),
+            copyAndLoadNative("/windows_x86_64/crumple-compress.dll", tmpDir),
+            "libdeflate (Windows x86_64)",
+            LibdeflateCrumpleCompressor.FACTORY),
+
         Variant.ofJava(JavaCrumpleCompressor.FACTORY)
     );
   }
@@ -180,6 +189,10 @@ public final class Crumple {
             copyAndLoadNative("/macos_arm64/crumple-cipher.dylib", tmpDir),
             "CommonCrypto (macOS ARM64 / Apple Silicon)", NativeCrumpleCipher.FACTORY),
 
+        Variant.ofNative(when(options, NativeConstraints.WINDOWS_X86_64),
+            copyAndLoadNative("/windows_x86_64/crumple-cipher.dll", tmpDir),
+            "CNG (Windows x86_64)", NativeCrumpleCipher.FACTORY),
+
         Variant.ofJava(JavaCrumpleCipher.FACTORY)
     );
   }
@@ -196,17 +209,30 @@ public final class Crumple {
           throw new IllegalStateException("Native library " + path + " not found.");
         }
 
-        Path tempFile = createTemporaryNativeFile(tmpDir, path.substring(path.lastIndexOf('.')));
-        try (nativeLib) {
-          Files.copy(nativeLib, tempFile, StandardCopyOption.REPLACE_EXISTING);
-        }
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-          try {
-            Files.deleteIfExists(tempFile);
-          } catch (IOException ignored) {
-            // Well, it doesn't matter...
+        String ext = path.substring(path.lastIndexOf('.'));
+        Path tempFile;
+        if (NativeConstraints.IS_WINDOWS) {
+          // Windows can't delete a loaded DLL, so deleting it on exit (below) would leak one per
+          // run: extract it once under a content-hash name instead, and let later runs reuse it.
+          byte[] contents;
+          try (nativeLib) {
+            contents = nativeLib.readAllBytes();
           }
-        }));
+          tempFile = extractReusable(contents,
+              tmpDir != null ? tmpDir : Path.of(System.getProperty("java.io.tmpdir")), ext);
+        } else {
+          tempFile = createTemporaryNativeFile(tmpDir, ext);
+          try (nativeLib) {
+            Files.copy(nativeLib, tempFile, StandardCopyOption.REPLACE_EXISTING);
+          }
+          Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            try {
+              Files.deleteIfExists(tempFile);
+            } catch (IOException ignored) {
+              // Well, it doesn't matter...
+            }
+          }));
+        }
 
         try {
           System.load(tempFile.toAbsolutePath().toString());
@@ -217,6 +243,42 @@ public final class Crumple {
         throw new NativeSetupException("Unable to copy natives", e);
       }
     };
+  }
+
+  /**
+   * Returns {@code dir/crumple-<hash><ext>} holding {@code contents}, writing it only when it is
+   * missing or differs. Safe against concurrent JVMs: a file another JVM has loaded can't be
+   * replaced, but then it already holds the same contents.
+   */
+  static Path extractReusable(byte[] contents, Path dir, String ext) throws IOException {
+    String hash;
+    try {
+      hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(contents));
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException("SHA-256 is always available", e);
+    }
+    Path target = dir.resolve("crumple-" + hash.substring(0, 16) + ext);
+    if (hasContents(target, contents)) {
+      return target;
+    }
+
+    Path partial = Files.createTempFile(dir, "crumple-", ".partial");
+    try {
+      Files.write(partial, contents);
+      Files.move(partial, target, StandardCopyOption.REPLACE_EXISTING,
+          StandardCopyOption.ATOMIC_MOVE);
+    } catch (IOException e) {
+      if (!hasContents(target, contents)) {
+        throw e;
+      }
+    } finally {
+      Files.deleteIfExists(partial);
+    }
+    return target;
+  }
+
+  private static boolean hasContents(Path file, byte[] contents) throws IOException {
+    return Files.isRegularFile(file) && Arrays.equals(Files.readAllBytes(file), contents);
   }
 
   private static Path createTemporaryNativeFile(@Nullable Path tmpDir, String ext)

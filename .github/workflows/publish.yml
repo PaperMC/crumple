@@ -145,9 +145,44 @@ jobs:
           path: src/main/resources/macos_arm64/
           if-no-files-found: error
 
+  natives-windows:
+    name: "Natives (Windows x86_64)"
+    needs: meta
+    runs-on: nscloud-windows-2022-amd64-4x8
+    steps:
+      - name: "git / checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "java / setup"
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: zulu
+          java-version: 25
+
+      - name: "gradle / setup"
+        uses: gradle/actions/setup-gradle@9c971963bec38e04b3d30dcc455b5382be2fdbfb # v6.3.0
+
+      - name: "natives / build"
+        shell: pwsh
+        run: ./build-support/compile-windows.ps1
+
+      # The tests load the host's natives, so this is where the Windows libraries get exercised before packaging.
+      - name: "gradle / test"
+        shell: bash
+        run: ./gradlew test -Pcrumple.requireNatives=windows_x86_64 --stacktrace
+
+      - name: "natives / upload"
+        uses: namespace-actions/upload-artifact@f6ccaacc655aec41b93af180d1d7eef21af862d2 # v1.0.3
+        with:
+          name: natives-windows_x86_64
+          path: src/main/resources/windows_x86_64/
+          if-no-files-found: error
+
   assemble:
     name: "Assemble jar"
-    needs: [meta, natives-linux, natives-macos]
+    needs: [meta, natives-linux, natives-macos, natives-windows]
     runs-on: nscloud-ubuntu-24.04-amd64-4x8
     steps:
       - name: "git / checkout"
@@ -253,9 +288,35 @@ jobs:
       - name: "natives / verify"
         run: ./build-support/verify-natives.sh macos
 
+  verify-windows:
+    name: "Verify (Windows x86_64)"
+    needs: assemble
+    runs-on: nscloud-windows-2022-amd64-4x8
+    steps:
+      - name: "git / checkout"
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: "java / setup"
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: zulu
+          java-version: 25
+
+      - name: "bundle / download"
+        uses: namespace-actions/download-artifact@7cbad919e4b0e09f17e9d6311a444ff002992b5b # v2.0.1
+        with:
+          name: native-test-bundle
+          path: build/native-test-bundle
+
+      - name: "natives / verify"
+        shell: bash
+        run: ./build-support/verify-natives.sh windows
+
   publish:
     name: "Publish"
-    needs: [meta, verify-linux, verify-macos]
+    needs: [meta, verify-linux, verify-macos, verify-windows]
     if: needs.meta.outputs.publish == 'true'
     runs-on: nscloud-ubuntu-24.04-amd64-4x8
     # Admins can put required reviewers on maven-releases without slowing down snapshots.
