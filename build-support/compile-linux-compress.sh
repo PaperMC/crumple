@@ -6,10 +6,7 @@ if [ ! "$CC" ]; then
   export CC=gcc
 fi
 
-if [ ! -d libdeflate ]; then
-  echo "Cloning libdeflate..."
-  git clone --branch v1.27 --single-branch https://github.com/ebiggers/libdeflate.git
-fi
+./build-support/fetch-libdeflate.sh || exit 1
 
 echo "Compiling libdeflate..."
 cd libdeflate || exit
