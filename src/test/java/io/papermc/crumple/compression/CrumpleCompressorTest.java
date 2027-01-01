@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 import static org.junit.jupiter.api.condition.OS.LINUX;
+import static org.junit.jupiter.api.condition.OS.WINDOWS;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -51,13 +52,13 @@ class CrumpleCompressorTest {
   }
 
   @Test
-  @EnabledOnOs({LINUX})
+  @EnabledOnOs({LINUX, WINDOWS})
   void sanityCheckNative() {
     assertThrows(IllegalArgumentException.class, () -> Crumple.compress().factory().create(-42));
   }
 
   @Test
-  @EnabledOnOs({LINUX})
+  @EnabledOnOs({LINUX, WINDOWS})
   void nativeIntegrityCheck() throws DataFormatException {
     CrumpleCompressor compressor = Crumple.compress().factory().create(Deflater.DEFAULT_COMPRESSION);
     if (compressor.bufferPreference() != BufferPreference.DIRECT_REQUIRED) {
@@ -129,7 +130,7 @@ class CrumpleCompressorTest {
   }
 
   @Test
-  @EnabledOnOs({LINUX})
+  @EnabledOnOs({LINUX, WINDOWS})
   void nativeRejectsUnderReportedUncompressedSize() throws DataFormatException {
     CrumpleCompressor compressor = Crumple.compress().factory().create(Deflater.DEFAULT_COMPRESSION);
     if (compressor.bufferPreference() != BufferPreference.DIRECT_REQUIRED) {

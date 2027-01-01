@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.junit.jupiter.api.condition.OS.LINUX;
+import static org.junit.jupiter.api.condition.OS.WINDOWS;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
@@ -84,8 +85,8 @@ class CrumpleCipherTest {
   }
 
   @Test
-  @EnabledOnOs({LINUX})
-  void nativeLoadedOnLinux() {
+  @EnabledOnOs({LINUX, WINDOWS})
+  void nativeLoaded() {
     assertTrue(Crumple.cipher().isNative(),
         () -> "Loaded the Java cipher instead of a native one; failures: "
             + CrumpleTestSupport.failures());

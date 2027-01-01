@@ -28,9 +28,13 @@ import io.papermc.crumple.internal.encryption.JavaCrumpleCipher;
 import io.papermc.crumple.internal.encryption.NativeCrumpleCipher;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.DirectoryIteratorException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -49,6 +53,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 public final class Crumple {
 
   private static final State STATE = new State();
+  private static final Duration STALE_NATIVE_AGE = Duration.ofMinutes(10);
 
   private Crumple() {
     throw new AssertionError();
@@ -149,6 +154,11 @@ public final class Crumple {
             "libdeflate (macOS ARM64 / Apple Silicon)",
             LibdeflateCrumpleCompressor.FACTORY),
 
+        Variant.ofNative(when(options, NativeConstraints.WINDOWS_X86_64),
+            copyAndLoadNative("/windows_x86_64/crumple-compress.dll", tmpDir),
+            "libdeflate (Windows x86_64)",
+            LibdeflateCrumpleCompressor.FACTORY),
+
         Variant.ofJava(JavaCrumpleCompressor.FACTORY)
     );
   }
@@ -180,6 +190,10 @@ public final class Crumple {
             copyAndLoadNative("/macos_arm64/crumple-cipher.dylib", tmpDir),
             "CommonCrypto (macOS ARM64 / Apple Silicon)", NativeCrumpleCipher.FACTORY),
 
+        Variant.ofNative(when(options, NativeConstraints.WINDOWS_X86_64),
+            copyAndLoadNative("/windows_x86_64/crumple-cipher.dll", tmpDir),
+            "CNG (Windows x86_64)", NativeCrumpleCipher.FACTORY),
+
         Variant.ofJava(JavaCrumpleCipher.FACTORY)
     );
   }
@@ -200,13 +214,19 @@ public final class Crumple {
         try (nativeLib) {
           Files.copy(nativeLib, tempFile, StandardCopyOption.REPLACE_EXISTING);
         }
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-          try {
-            Files.deleteIfExists(tempFile);
-          } catch (IOException ignored) {
-            // Well, it doesn't matter...
-          }
-        }));
+        if (NativeConstraints.IS_WINDOWS) {
+          // Windows can't delete a loaded DLL, so this JVM can't clean up its own on exit: remove
+          // the ones earlier runs left behind instead.
+          deleteStaleNatives(tempFile.toAbsolutePath().getParent());
+        } else {
+          Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            try {
+              Files.deleteIfExists(tempFile);
+            } catch (IOException ignored) {
+              // Well, it doesn't matter...
+            }
+          }));
+        }
 
         try {
           System.load(tempFile.toAbsolutePath().toString());
@@ -219,12 +239,34 @@ public final class Crumple {
     };
   }
 
+  /**
+   * Deletes the {@code crumple-*.dll} files in {@code dir} that no JVM has loaded (Windows refuses
+   * to delete those). Recent files are kept, as this or another JVM may be about to load
+   * them.
+   */
+  static void deleteStaleNatives(Path dir) {
+    Instant cutoff = Instant.now().minus(STALE_NATIVE_AGE);
+    try (DirectoryStream<Path> natives = Files.newDirectoryStream(dir, "crumple-*.dll")) {
+      for (Path file : natives) {
+        try {
+          if (Files.getLastModifiedTime(file).toInstant().isBefore(cutoff)) {
+            Files.deleteIfExists(file);
+          }
+        } catch (IOException ignored) {
+          // Still loaded by another JVM, or not ours to delete
+        }
+      }
+    } catch (IOException | DirectoryIteratorException ignored) {
+      // Leftovers don't stop the natives from loading
+    }
+  }
+
   private static Path createTemporaryNativeFile(@Nullable Path tmpDir, String ext)
       throws IOException {
     if (tmpDir != null) {
-      return Files.createTempFile(tmpDir, "native-", ext);
+      return Files.createTempFile(tmpDir, "crumple-", ext);
     } else {
-      return Files.createTempFile("native-", ext);
+      return Files.createTempFile("crumple-", ext);
     }
   }
 }

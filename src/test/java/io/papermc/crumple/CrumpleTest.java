@@ -33,11 +33,18 @@ import io.papermc.crumple.encryption.CrumpleCipher;
 import io.papermc.crumple.encryption.CrumpleCipherFactory;
 import io.papermc.crumple.internal.compression.JavaCrumpleCompressor;
 import io.papermc.crumple.internal.encryption.JavaCrumpleCipher;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class CrumpleTest {
 
@@ -172,5 +179,29 @@ class CrumpleTest {
       heap.release();
       direct.release();
     }
+  }
+
+  @Test
+  void deleteStaleNativesRemovesOnlyOldCrumpleDlls(@TempDir Path dir) throws IOException {
+    FileTime old = FileTime.from(Instant.now().minus(Duration.ofHours(1)));
+    Path stale = Files.createFile(dir.resolve("crumple-1.dll"));
+    Path otherName = Files.createFile(dir.resolve("other.dll"));
+    Path otherType = Files.createFile(dir.resolve("crumple-2.txt"));
+    for (Path file : List.of(stale, otherName, otherType)) {
+      Files.setLastModifiedTime(file, old);
+    }
+    Path recent = Files.createFile(dir.resolve("crumple-3.dll"));
+
+    Crumple.deleteStaleNatives(dir);
+
+    assertFalse(Files.exists(stale));
+    for (Path file : List.of(otherName, otherType, recent)) {
+      assertTrue(Files.exists(file), () -> file + " must be kept");
+    }
+  }
+
+  @Test
+  void deleteStaleNativesIgnoresMissingDirectory(@TempDir Path dir) {
+    Crumple.deleteStaleNatives(dir.resolve("missing"));
   }
 }

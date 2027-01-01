@@ -8,7 +8,7 @@ but significantly faster.
 
 Encryption is based on OpenSSL on Linux. OpenSSL has changed its ABI several times over the years, so a separate
 native library is built for each supported ABI: currently OpenSSL 1.1.x and OpenSSL 3.x. On macOS, the
-system-provided CommonCrypto library is used instead.
+system-provided CommonCrypto library is used instead, and on Windows the system-provided CNG (`bcrypt.dll`).
 
 When no native library is available for the current platform, crumple falls back to the JDK's
 `java.util.zip` and `javax.crypto` implementations.
@@ -43,6 +43,7 @@ Native libraries are provided for the following platforms:
 - Linux x86_64
 - Linux aarch64
 - macOS aarch64 (Apple Silicon)
+- Windows x86_64
 
 On Linux, the encryption library is provided in two variants, one for OpenSSL 1.1.x and one for OpenSSL 3.x.
 The Linux libraries are built in the following environments:
@@ -85,6 +86,17 @@ Then run:
 
 This builds the libraries for the host architecture. Only aarch64 is currently built and tested.
 
+### Windows
+
+Building on Windows requires Git and Visual Studio (or its Build Tools) with the "Desktop development with C++"
+workload. From PowerShell, run:
+
+```powershell
+.\build-support\compile-windows.ps1
+```
+
+This builds the x86_64 libraries with MSVC, linking the C runtime statically.
+
 ### Other platforms
 
 On other Unix-like systems, the individual Linux build scripts can be used as a starting point:
@@ -97,9 +109,9 @@ target system.
 
 ### Verifying the packaged jar
 
-`./gradlew nativeTestBundle`, then `./build-support/verify-natives.sh <focal|jammy|alpine|macos>`, checks that the
-packaged jar loads the right native variant in each target environment (for the Ubuntu ones, `JAVA_HOME` must be a
-JDK built for an older glibc, such as Zulu). To fail the build when natives are missing, pass
+`./gradlew nativeTestBundle`, then `./build-support/verify-natives.sh <focal|jammy|alpine|macos|windows>`, checks
+that the packaged jar loads the right native variant in each target environment (for the Ubuntu ones, `JAVA_HOME`
+must be a JDK built for an older glibc, such as Zulu). To fail the build when natives are missing, pass
 `-Pcrumple.requireNatives=all` (or one platform, such as `linux_x86_64`); publishing requires `=all`.
 
 ## Continuous integration and publishing

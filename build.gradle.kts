@@ -74,6 +74,10 @@ val nativeLibraries = mapOf(
         "crumple-compress.dylib",
         "crumple-cipher.dylib",
     ),
+    "windows_x86_64" to listOf(
+        "crumple-compress.dll",
+        "crumple-cipher.dll",
+    ),
 )
 
 // -Pcrumple.requireNatives=<platform>,<platform>... or =all: the jar fails to build unless every library of those

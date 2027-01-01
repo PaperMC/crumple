@@ -3,7 +3,8 @@
 # they work. Run `./gradlew nativeTestBundle` first.
 #
 #   ./build-support/verify-natives.sh focal|jammy|alpine   (Linux; runs in a stock container image)
-#   ./build-support/verify-natives.sh macos                (macOS; runs on the host)
+#   ./build-support/verify-natives.sh macos|windows        (macOS or Windows x86_64; runs on the host, Git Bash on
+#                                                          Windows)
 #
 # The Ubuntu checks mount the host's JDK into the container, so JAVA_HOME must point to a glibc
 # JDK 25. Alpine installs its own (musl) JRE.
@@ -36,8 +37,12 @@ case "$variant" in
     java --enable-native-access=ALL-UNNAMED -cp "$bundle/*" "$main" \
       "libdeflate (macOS ARM64 / Apple Silicon)" "CommonCrypto (macOS ARM64 / Apple Silicon)"
     exit ;;
+  windows)
+    java --enable-native-access=ALL-UNNAMED -cp "$bundle/*" "$main" \
+      "libdeflate (Windows x86_64)" "CNG (Windows x86_64)"
+    exit ;;
   *)
-    echo "usage: $0 focal|jammy|alpine|macos" >&2
+    echo "usage: $0 focal|jammy|alpine|macos|windows" >&2
     exit 1 ;;
 esac
 
