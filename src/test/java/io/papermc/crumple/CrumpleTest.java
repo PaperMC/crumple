@@ -17,10 +17,8 @@
 
 package io.papermc.crumple;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -39,9 +37,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Stream;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Test;
@@ -183,29 +182,26 @@ class CrumpleTest {
   }
 
   @Test
-  void extractReusableWritesOnceAndReuses(@TempDir Path dir) throws IOException {
-    byte[] contents = {1, 2, 3};
-    Path first = Crumple.extractReusable(contents, dir, ".dll");
-    assertTrue(first.getFileName().toString().matches("crumple-[0-9a-f]{16}\\.dll"));
-    assertArrayEquals(contents, Files.readAllBytes(first));
+  void deleteStaleNativesRemovesOnlyOldCrumpleDlls(@TempDir Path dir) throws IOException {
+    FileTime old = FileTime.from(Instant.now().minus(Duration.ofHours(1)));
+    Path stale = Files.createFile(dir.resolve("crumple-1.dll"));
+    Path otherName = Files.createFile(dir.resolve("other.dll"));
+    Path otherType = Files.createFile(dir.resolve("crumple-2.txt"));
+    for (Path file : List.of(stale, otherName, otherType)) {
+      Files.setLastModifiedTime(file, old);
+    }
+    Path recent = Files.createFile(dir.resolve("crumple-3.dll"));
 
-    FileTime old = FileTime.fromMillis(0);
-    Files.setLastModifiedTime(first, old);
-    assertEquals(first, Crumple.extractReusable(contents, dir, ".dll"));
-    assertEquals(old, Files.getLastModifiedTime(first), "an intact file must not be rewritten");
+    Crumple.deleteStaleNatives(dir);
 
-    assertNotEquals(first, Crumple.extractReusable(new byte[] {4}, dir, ".dll"));
-    try (Stream<Path> files = Files.list(dir)) {
-      assertEquals(2, files.count(), "no .partial files left behind");
+    assertFalse(Files.exists(stale));
+    for (Path file : List.of(otherName, otherType, recent)) {
+      assertTrue(Files.exists(file), () -> file + " must be kept");
     }
   }
 
   @Test
-  void extractReusableReplacesCorruptFile(@TempDir Path dir) throws IOException {
-    byte[] contents = {1, 2, 3};
-    Path file = Crumple.extractReusable(contents, dir, ".dll");
-    Files.write(file, new byte[] {1, 2});
-    assertEquals(file, Crumple.extractReusable(contents, dir, ".dll"));
-    assertArrayEquals(contents, Files.readAllBytes(file));
+  void deleteStaleNativesIgnoresMissingDirectory(@TempDir Path dir) {
+    Crumple.deleteStaleNatives(dir.resolve("missing"));
   }
 }

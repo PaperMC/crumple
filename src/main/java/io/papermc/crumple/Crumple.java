@@ -28,14 +28,14 @@ import io.papermc.crumple.internal.encryption.JavaCrumpleCipher;
 import io.papermc.crumple.internal.encryption.NativeCrumpleCipher;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.DirectoryIteratorException;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
@@ -53,6 +53,7 @@ import org.checkerframework.checker.nullness.qual.Nullable;
 public final class Crumple {
 
   private static final State STATE = new State();
+  private static final Duration STALE_NATIVE_AGE = Duration.ofMinutes(10);
 
   private Crumple() {
     throw new AssertionError();
@@ -209,22 +210,15 @@ public final class Crumple {
           throw new IllegalStateException("Native library " + path + " not found.");
         }
 
-        String ext = path.substring(path.lastIndexOf('.'));
-        Path tempFile;
+        Path tempFile = createTemporaryNativeFile(tmpDir, path.substring(path.lastIndexOf('.')));
+        try (nativeLib) {
+          Files.copy(nativeLib, tempFile, StandardCopyOption.REPLACE_EXISTING);
+        }
         if (NativeConstraints.IS_WINDOWS) {
-          // Windows can't delete a loaded DLL, so deleting it on exit (below) would leak one per
-          // run: extract it once under a content-hash name instead, and let later runs reuse it.
-          byte[] contents;
-          try (nativeLib) {
-            contents = nativeLib.readAllBytes();
-          }
-          tempFile = extractReusable(contents,
-              tmpDir != null ? tmpDir : Path.of(System.getProperty("java.io.tmpdir")), ext);
+          // Windows can't delete a loaded DLL, so this JVM can't clean up its own on exit: remove
+          // the ones earlier runs left behind instead.
+          deleteStaleNatives(tempFile.toAbsolutePath().getParent());
         } else {
-          tempFile = createTemporaryNativeFile(tmpDir, ext);
-          try (nativeLib) {
-            Files.copy(nativeLib, tempFile, StandardCopyOption.REPLACE_EXISTING);
-          }
           Runtime.getRuntime().addShutdownHook(new Thread(() -> {
             try {
               Files.deleteIfExists(tempFile);
@@ -246,47 +240,33 @@ public final class Crumple {
   }
 
   /**
-   * Returns {@code dir/crumple-<hash><ext>} holding {@code contents}, writing it only when it is
-   * missing or differs. Safe against concurrent JVMs: a file another JVM has loaded can't be
-   * replaced, but then it already holds the same contents.
+   * Deletes the {@code crumple-*.dll} files in {@code dir} that no JVM has loaded (Windows refuses
+   * to delete those). Recent files are kept, as this or another JVM may be about to load
+   * them.
    */
-  static Path extractReusable(byte[] contents, Path dir, String ext) throws IOException {
-    String hash;
-    try {
-      hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(contents));
-    } catch (NoSuchAlgorithmException e) {
-      throw new IllegalStateException("SHA-256 is always available", e);
-    }
-    Path target = dir.resolve("crumple-" + hash.substring(0, 16) + ext);
-    if (hasContents(target, contents)) {
-      return target;
-    }
-
-    Path partial = Files.createTempFile(dir, "crumple-", ".partial");
-    try {
-      Files.write(partial, contents);
-      Files.move(partial, target, StandardCopyOption.REPLACE_EXISTING,
-          StandardCopyOption.ATOMIC_MOVE);
-    } catch (IOException e) {
-      if (!hasContents(target, contents)) {
-        throw e;
+  static void deleteStaleNatives(Path dir) {
+    Instant cutoff = Instant.now().minus(STALE_NATIVE_AGE);
+    try (DirectoryStream<Path> natives = Files.newDirectoryStream(dir, "crumple-*.dll")) {
+      for (Path file : natives) {
+        try {
+          if (Files.getLastModifiedTime(file).toInstant().isBefore(cutoff)) {
+            Files.deleteIfExists(file);
+          }
+        } catch (IOException ignored) {
+          // Still loaded by another JVM, or not ours to delete
+        }
       }
-    } finally {
-      Files.deleteIfExists(partial);
+    } catch (IOException | DirectoryIteratorException ignored) {
+      // Leftovers don't stop the natives from loading
     }
-    return target;
-  }
-
-  private static boolean hasContents(Path file, byte[] contents) throws IOException {
-    return Files.isRegularFile(file) && Arrays.equals(Files.readAllBytes(file), contents);
   }
 
   private static Path createTemporaryNativeFile(@Nullable Path tmpDir, String ext)
       throws IOException {
     if (tmpDir != null) {
-      return Files.createTempFile(tmpDir, "native-", ext);
+      return Files.createTempFile(tmpDir, "crumple-", ext);
     } else {
-      return Files.createTempFile("native-", ext);
+      return Files.createTempFile("crumple-", ext);
     }
   }
 }
